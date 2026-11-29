@@ -10,6 +10,7 @@ const routes = [
   new RegExp('^/qorechain/rdk/v1/batch/' + rollup + '/' + id + '$'),
   new RegExp('^/qorechain/multilayer/v1/anchors?/' + rollup + '$'),
   new RegExp('^/qorechain/pqc/v1/account/' + address + '$'),
+  new RegExp('^/qorechain/pqc/v1/kem/' + address + '$'),
   /^\/cosmos\/tx\/v1beta1\/txs\/[a-fA-F0-9]{64}$/,
 ];
 const lookup = new RegExp("^rdk_withdrawal_executed\\.rollup_id='" + rollup +

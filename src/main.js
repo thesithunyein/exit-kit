@@ -1,6 +1,6 @@
 import './style.css';
 import './hero-motion.js';
-import { CHAIN_ID, FILE_LIMIT, RecoveryError, formatAmount } from './recovery-common.js';
+import { CHAIN_ID, FILE_LIMIT, RecoveryError, SEALED_LIMIT, formatAmount } from './recovery-common.js';
 
 const rest = new URL('/api/diana', location.origin).href;
 const $ = id => document.getElementById(id);
@@ -16,12 +16,18 @@ const routeTargets = new Map([
   ['guide-verify', ['guide', 'guide-verify']],
   ['guide-claim', ['guide', 'guide-claim']],
   ['guide-troubleshoot', ['guide', 'guide-troubleshoot']],
+  ['guide-sealed', ['guide', 'guide-sealed']],
+  ['seal-packet', ['withdrawals', 'seal-heading']],
+  ['lab', ['recover', 'lab-heading']],
 ]);
 let currentFile = null;
+let currentSealed = null;
+let currentSource = null;
 let currentStatus = null;
 let requestId = 0;
 let claimInProgress = false;
 let recoveryModule;
+let sealModule;
 
 function loadRecovery() {
   recoveryModule ??= import('./recovery.js').then(module => ({
@@ -31,6 +37,16 @@ function loadRecovery() {
     throw error;
   });
   return recoveryModule;
+}
+
+function loadSeal() {
+  sealModule ??= Promise.all([loadRecovery(), import('./sealed-packet.js')]).then(([recovery, module]) => ({
+    ...module, recovery, fetch: recovery.chainFetch,
+  })).catch(error => {
+    sealModule = undefined;
+    throw error;
+  });
+  return sealModule;
 }
 
 function route({ moveFocus = false } = {}) {
@@ -48,6 +64,7 @@ function route({ moveFocus = false } = {}) {
     else link.removeAttribute('aria-current');
   }
   if (requested === 'create-recovery-file') $('proof-tools').open = true;
+  if (requested === 'seal-packet') $('seal-tools').open = true;
   if (target) {
     $(heading).focus();
   } else if (moveFocus) {
@@ -150,6 +167,8 @@ function clearFile() {
   if (claimInProgress) return;
   ++requestId;
   currentFile = null;
+  currentSealed = null;
+  currentSource = null;
   currentStatus = null;
   $('file-loaded').hidden = true;
   $('file-name').textContent = '';
@@ -199,7 +218,18 @@ function renderFile(status = { state: 'checking' }) {
     disclosure = node('details', '', 'verification');
     disclosure.append(node('summary', 'View verification'));
     const checks = node('ul', '', 'checks');
+    const sealedChecks = currentSource?.sealed ? [
+      'Packet decrypted on this device with ' + (currentSource.mode === 'hybrid'
+        ? 'hybrid ML-KEM-1024 + X25519.' : 'ML-KEM-1024.'),
+      'Packet header authenticated; it matches the file inside.',
+      currentSource.keyOnChain === true ? 'Your seal key is the ML-KEM-1024 key Diana has registered for the recipient.'
+        : currentSource.keyOnChain === false ? 'Warning: your seal key is not the key Diana currently has registered.'
+          : 'Registered key check unavailable.',
+      currentSource.binding === 'recipient-card' ? 'Sealed to a key bound by an ML-DSA-87 recipient card.'
+        : 'Sealed to a key registered by a hybrid ML-DSA-87 signed transaction.',
+    ] : [];
     for (const check of [
+      ...sealedChecks,
       'Receipt matches the rollup and batch on Diana.',
       'ML-DSA settlement signature verified.',
       'Merkle proof binds the displayed recipient and amount.',
@@ -219,6 +249,9 @@ function renderFile(status = { state: 'checking' }) {
       actions.append(controls('Copy command', copyCommand));
     }
     if (status.state === 'paid') actions.append(controls('Save recovery file', () => download(file)));
+    if (status.receiptVerified && !currentSource?.sealed) {
+      actions.append(controls('Seal to recipient', () => sealCurrent()));
+    }
     const refresh = controls('Check again', () => refreshClaim({ moveFocus: true }));
     refresh.id = 'refresh-claim';
     refresh.disabled = claimInProgress;
@@ -259,8 +292,10 @@ async function readFile(file) {
   if (!file || claimInProgress) return;
   const id = ++requestId;
   currentFile = null;
+  currentSealed = null;
+  currentSource = null;
   currentStatus = null;
-  renderEmpty('Reading your recovery file', 'Exit Kit is checking the JSON on this device.');
+  renderEmpty('Reading your file', 'Exit Kit is checking it on this device.');
   $('result-announcement').textContent = '';
   const choosing = document.activeElement === $('choose-file');
   selectFile(file.name, 'reading', 'Reading on this device…');
@@ -268,22 +303,122 @@ async function readFile(file) {
   feedback('recover-feedback', '');
   feedback('file-feedback', '');
   try {
+    if (file.size > SEALED_LIMIT) throw new RecoveryError('Choose a file that is 160 KB or smaller.');
+    const text = await file.text();
+    let sealed = false;
+    try { sealed = JSON.parse(text)?.format === 'exit-kit-sealed'; } catch { /* reported by the parser */ }
+    if (sealed) {
+      const { parseSealedPacket } = await loadSeal();
+      const packet = parseSealedPacket(text);
+      if (id !== requestId) return;
+      currentSealed = packet;
+      selectFile(file.name, 'loaded', 'Sealed packet · open it with your seal key');
+      renderSealedPrompt(packet);
+      return;
+    }
     if (file.size > FILE_LIMIT) throw new RecoveryError('Choose a recovery file that is 64 KB or smaller.');
-    const [{ parseRecovery }, text] = await Promise.all([loadRecovery(), file.text()]);
+    const { parseRecovery } = await loadRecovery();
     const decoded = parseRecovery(text);
     if (id !== requestId) return;
     currentFile = decoded;
+    currentSource = { sealed: false };
     selectFile(file.name, 'loaded', 'Opened on this device');
     if ($('replace-file') === document.activeElement) $('result-heading').focus();
     await refreshClaim();
   } catch (error) {
     if (id === requestId) {
       selectFile(file.name, 'error', 'Could not open this file');
-      renderEmpty('Withdrawal details unavailable', 'Choose another recovery file to continue.');
+      renderEmpty('Withdrawal details unavailable', 'Choose another file to continue.');
       feedback('file-feedback', error instanceof RecoveryError
         ? error.message : 'Exit Kit couldn’t read the file. Try opening it again.', 'error');
     }
   }
+}
+
+const modeLabels = { hybrid: 'Hybrid ML-KEM-1024 + X25519', mlkem: 'ML-KEM-1024' };
+const bindingLabels = { 'recipient-card': 'ML-DSA-87 recipient card', 'kem-registry': 'KEM registry (hybrid-signed)' };
+
+function renderSealedPrompt(packet) {
+  const view = node('div', '', 'result-body');
+  const state = node('div', '', 'result-state');
+  const badge = node('span', 'Sealed', 'status');
+  badge.dataset.state = 'pending';
+  state.append(badge, node('p', 'Only the recipient’s seal key opens this packet. The amount and proof stay encrypted until you open it here.', 'state-copy'));
+  const h = packet.header;
+  view.append(state, detailList([
+    ['Recipient', h.recipient], ['Rollup', h.rollupId], ['Batch', '#' + h.batchIndex],
+    ['Withdrawal', '#' + h.withdrawalIndex], ['Encryption', modeLabels[h.mode]], ['Key binding', bindingLabels[h.binding]],
+  ]));
+  const actions = node('div', '', 'actions');
+  const open = controls('Open with seal key', () => $('key-input').click(), true);
+  open.id = 'open-sealed';
+  actions.append(open);
+  view.append(actions);
+  $('result').replaceChildren(view);
+  $('result').hidden = false;
+  $('result-empty').hidden = true;
+  $('result').setAttribute('aria-busy', 'false');
+  $('result-announcement').textContent = 'Sealed packet loaded. Choose your seal key file to open it.';
+}
+
+async function openWithKey(keyFile) {
+  if (!keyFile || !currentSealed || claimInProgress) return;
+  const id = requestId;
+  feedback('recover-feedback', 'Decrypting on this device.');
+  try {
+    if (keyFile.size > 4096) throw new RecoveryError('This is not an Exit Kit seal key file.');
+    const { parseSealKeyFile, openSealedPacket, keyMatchesChain, fetch } = await loadSeal();
+    const { address, keys } = parseSealKeyFile(await keyFile.text());
+    if (address !== currentSealed.header.recipient) {
+      throw new RecoveryError('This seal key belongs to ' + address + ', not the packet’s recipient.');
+    }
+    const file = openSealedPacket(currentSealed, keys);
+    if (id !== requestId) return;
+    let keyOnChain = null;
+    try { keyOnChain = await keyMatchesChain({ rest, fetch, address, keys }); } catch { /* shown as unavailable */ }
+    if (id !== requestId) return;
+    currentFile = file;
+    currentSource = { sealed: true, mode: currentSealed.header.mode, binding: currentSealed.header.binding, keyOnChain };
+    selectFile($('file-name').textContent, 'loaded', 'Decrypted on this device');
+    feedback('recover-feedback', '');
+    await refreshClaim();
+  } catch (error) {
+    if (id !== requestId) return;
+    feedback('recover-feedback', error instanceof RecoveryError ? error.message : 'Exit Kit could not open the packet.', 'error');
+  }
+}
+
+async function sealWith(recovery, cardText) {
+  const { recovery: tools, resolveBoundRecipient, parseRecipientCard, sealRecovery, fetch } = await loadSeal();
+  const file = tools.parseRecovery(typeof recovery === 'string' ? recovery : JSON.stringify(recovery));
+  const status = await tools.verifyRecovery(tools.client, rest, file);
+  if (!['ready', 'pending', 'paid'].includes(status.state)) {
+    throw new RecoveryError('Exit Kit seals only files whose proof and receipt verify on Diana.');
+  }
+  const card = cardText ? parseRecipientCard(cardText) : undefined;
+  const bound = await resolveBoundRecipient({ rest, fetch, address: file.recipient, card });
+  const packet = sealRecovery(file, bound.recipient);
+  const name = [file.rollupId, file.batchIndex, file.withdrawalIndex].join('-') + '.sealed';
+  saveText(packet, name, 'application/json');
+  return { bound, name };
+}
+
+function bindingRows({ bound, name }) {
+  return detailList([
+    ['Saved', name], ['Recipient', bound.address],
+    ['Encryption', bound.binding === 'recipient-card' ? modeLabels.hybrid : modeLabels.mlkem],
+    ['Key binding', bindingLabels[bound.binding]],
+    ['ML-DSA-87 key', bound.pqKeyType + (bound.possessionProven ? ', possession proven' : '')],
+  ]);
+}
+
+async function sealCurrent() {
+  if (!currentFile) return;
+  feedback('recover-feedback', 'Checking the recipient’s keys on Diana.');
+  try {
+    const result = await sealWith(currentFile);
+    feedback('recover-feedback', 'Sealed packet saved as ' + result.name + '. Only the recipient’s seal key opens it.', 'good');
+  } catch (error) { feedback('recover-feedback', messageFor(error), 'error'); }
 }
 
 async function copyRecipient(address) {
@@ -367,13 +502,18 @@ async function claimWithWallet(event) {
   }
 }
 
-function download(file) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
+function saveText(text, name, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = node('a');
   link.href = url;
-  link.download = [file.rollupId, file.batchIndex, file.withdrawalIndex].join('-') + '.recovery.json';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function download(file) {
+  saveText(JSON.stringify(file, null, 2) + '\n',
+    [file.rollupId, file.batchIndex, file.withdrawalIndex].join('-') + '.recovery.json', 'application/json');
 }
 
 function formValues(form) {
@@ -441,6 +581,8 @@ $('payout-form').addEventListener('submit', async event => {
     if (id !== requestId || claimInProgress) return;
     ++requestId;
     currentFile = file;
+    currentSealed = null;
+    currentSource = { sealed: false };
     selectFile('Recovered from Diana transaction', 'loaded', 'Rebuilt from the confirmed payout');
     renderFile(status);
     feedback('file-feedback', '');
@@ -481,6 +623,139 @@ $('operator-form').addEventListener('submit', async event => {
   finally { button.disabled = false; }
 });
 
+$('seal-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  const [recovery] = form.elements.recovery.files;
+  const [card] = form.elements.card.files;
+  button.disabled = true;
+  $('seal-result').hidden = true;
+  feedback('seal-feedback', 'Verifying the file and the recipient’s keys on Diana.');
+  try {
+    if (!recovery || recovery.size > FILE_LIMIT) throw new RecoveryError('Choose a recovery file that is 64 KB or smaller.');
+    if (card && card.size > 16 * 1024) throw new RecoveryError('Choose a recipient card smaller than 16 KB.');
+    const result = await sealWith(await recovery.text(), card ? await card.text() : undefined);
+    $('seal-result').replaceChildren(bindingRows(result));
+    $('seal-result').hidden = false;
+    feedback('seal-feedback', 'Sealed on this device. Send the packet to the recipient or keep it anywhere.', 'good');
+  } catch (error) { feedback('seal-feedback', messageFor(error), 'error'); }
+  finally { button.disabled = false; }
+});
+
+function labRow(title, outcome, detail) {
+  const item = node('li', '', 'lab-row');
+  const badge = node('span', outcome === 'pass' ? 'Opened' : outcome === 'blocked' ? 'Rejected' : 'Error', 'status');
+  badge.dataset.state = outcome === 'pass' ? 'paid' : outcome === 'blocked' ? 'ready' : 'unavailable';
+  const copy = node('div', '', 'lab-copy');
+  copy.append(node('strong', title), node('span', detail));
+  item.append(badge, copy);
+  return item;
+}
+
+async function expectRejected(attempt) {
+  try { await attempt(); return ['error', 'The attack was not detected.']; }
+  catch (error) { return error instanceof RecoveryError ? ['blocked', error.message] : ['error', messageFor(error)]; }
+}
+
+$('run-lab').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const list = $('lab-results');
+  button.disabled = true;
+  list.replaceChildren();
+  list.hidden = false;
+  feedback('lab-feedback', 'Sealing the sample and running attacks on this device.');
+  try {
+    const [{ generateSealKeys }, seal] = await Promise.all([import('@qorechain/qoreseal'), loadSeal()]);
+    const { recovery: tools, sealRecovery, parseSealedPacket, openSealedPacket, tamperedPacket } = seal;
+    const response = await fetch('/samples/exit-kit-diana-batch1.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Sample unavailable');
+    const sample = tools.parseRecovery(await response.text());
+    const owner = generateSealKeys();
+    const attacker = generateSealKeys();
+    // A throwaway key stands in for the recipient's registered key, so this demo uses ML-KEM-1024 only.
+    const packet = parseSealedPacket(sealRecovery(sample, { mlkemPublicKey: owner.mlkemPublicKey }));
+    const opened = openSealedPacket(packet, owner);
+    list.append(labRow('Recipient opens the packet', 'pass',
+      'Decrypted ' + formatAmount(opened.amount) + ' for ' + opened.recipient.slice(0, 12) +
+      '… with ML-KEM-1024 on this device.'));
+    const attacks = [
+      ['Open with an attacker’s key', () => openSealedPacket(packet, attacker)],
+      ['Flip one ciphertext byte', () => openSealedPacket(tamperedPacket(packet), owner)],
+      ['Relabel the packet as another withdrawal', () => openSealedPacket(
+        { ...packet, header: { ...packet.header, withdrawalIndex: String(BigInt(packet.header.withdrawalIndex) + 1n) } }, owner)],
+      ['Redirect the payout to another address', () => {
+        const forged = { ...opened, recipient: 'qor1k44vs60vpjqn6rlgy62d8e6v79lsln9a9eyucy' };
+        if (tools.proofRoot(forged) !== tools.proofRoot(opened)) {
+          throw new RecoveryError('The Merkle proof no longer reaches the batch’s withdrawal root.');
+        }
+      }],
+      ['Inflate the amount', () => {
+        const forged = { ...opened, amount: String(BigInt(opened.amount) * 1000n) };
+        if (tools.proofRoot(forged) !== tools.proofRoot(opened)) {
+          throw new RecoveryError('The Merkle proof no longer reaches the batch’s withdrawal root.');
+        }
+      }],
+    ];
+    for (const [title, attempt] of attacks) {
+      const [outcome, detail] = await expectRejected(attempt);
+      list.append(labRow(title, outcome, detail));
+    }
+    try {
+      const status = await tools.verifyRecovery(tools.client, rest, opened);
+      list.append(status.state === 'paid'
+        ? labRow('Replay the already-paid claim', 'blocked', 'Diana records this payout, so Exit Kit will not submit it again; the chain also enforces one execution.')
+        : labRow('Replay the already-paid claim', 'error', 'Diana reported “' + status.state + '” for the sample.'));
+    } catch (error) {
+      list.append(labRow('Replay the already-paid claim', 'error', messageFor(error)));
+    }
+    feedback('lab-feedback', 'Done. The throwaway keys existed only in this tab.', 'good');
+  } catch (error) {
+    feedback('lab-feedback', messageFor(error), 'error');
+  } finally { button.disabled = false; }
+});
+
+$('connect-wallet').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const wallet = window.qorex?.native;
+  const state = $('wallet-state');
+  if (!wallet?.enable || !wallet?.getKey) {
+    state.textContent = 'QoreX not found';
+    state.dataset.tone = 'error';
+    state.hidden = false;
+    return;
+  }
+  button.disabled = true;
+  try {
+    await wallet.enable(CHAIN_ID);
+    const { bech32Address: address } = await wallet.getKey(CHAIN_ID);
+    state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · checking keys';
+    state.dataset.tone = 'neutral';
+    state.hidden = false;
+    button.hidden = true;
+    const { resolveBoundRecipient, fetch } = await loadSeal();
+    try {
+      await resolveBoundRecipient({ rest, fetch, address });
+      state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · ML-KEM-1024 key bound to ML-DSA-87 ✓';
+      state.dataset.tone = 'good';
+    } catch (error) {
+      state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · ' +
+        (error instanceof RecoveryError ? 'no bound ML-KEM key yet' : 'key check unavailable');
+      state.dataset.tone = 'error';
+      state.title = messageFor(error);
+    }
+  } catch {
+    state.textContent = 'QoreX connection canceled';
+    state.dataset.tone = 'error';
+    state.hidden = false;
+    button.hidden = false;
+  } finally { button.disabled = false; }
+});
+
+$('key-input').addEventListener('change', event => {
+  void openWithKey(event.target.files[0]);
+  event.target.value = '';
+});
 $('skip-link').addEventListener('click', event => {
   event.preventDefault();
   ($('recover').hidden ? $('content') : $('file-heading')).focus();

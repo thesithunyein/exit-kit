@@ -136,6 +136,28 @@ Version 1 accepts up to 64 KB of JSON and binds the file to Qledger v1 on Diana.
 
 The verifier uses the low bits of the global withdrawal index to determine where each sibling belongs in the Merkle path.
 
+## Sealed exit packets
+
+A sealed packet (`.sealed`) is a recovery file encrypted with [QoreSeal](https://github.com/qorechain/qoreseal) (ML-KEM-1024, FIPS 203) to the recipient's KEM key in Diana's registry (`/qorechain/pqc/v1/kem/{address}`). Sealing and opening run on the user's device, in the browser or the CLI.
+
+- **Registered recipient keys.** Exit Kit reads the recipient's ML-KEM-1024 key and ML-DSA-87 key from Diana and refuses to seal if either is missing.
+- **ML-DSA key binding.** With a QoreSign recipient card, signed by the account's registered ML-DSA-87 key and naming the registered ML-KEM key, the packet uses hybrid ML-KEM-1024 + X25519 (`binding: recipient-card`). Without a card it uses ML-KEM-1024 only, relying on the registry entry, which Diana accepts only from a hybrid (secp256k1 + ML-DSA-87) signed transaction (`binding: kem-registry`).
+- **Authenticated header.** Rollup, batch, withdrawal, recipient, mode and binding are QoreSeal AAD. Editing them makes the packet fail to open. After decryption the file is validated again and must match its header.
+- **Opening.** The seal key file holds the 32-byte QoreSeal seed. Exit Kit checks its ML-KEM key against the one Diana has registered for the recipient, then verifies the proof and signed receipt as for any recovery file.
+
+| Command | Purpose |
+| --- | --- |
+| `node scripts/rollup.mjs register-kem` | Register the signer's ML-KEM-1024 key on Diana. |
+| `node scripts/rollup.mjs seal-key <seal-key.secret.json>` | Write the signer's seal key file (keep it private). |
+| `node scripts/rollup.mjs card <recipient.card.json>` | Sign a recipient card with the registered ML-DSA-87 key and verify it against Diana. |
+| `node scripts/rollup.mjs seal-recovery <file.recovery.json> <out.sealed> [recipient.card.json]` | Verify a recovery file, then seal it to its recipient. |
+| `node scripts/rollup.mjs open-recovery <in.sealed> <seal-key.secret.json> <out.recovery.json>` | Open a packet and check the key against Diana. |
+| `EXIT_KIT_SEAL_DIR=sealed node scripts/rollup.mjs watch` | Watchtower: replay batches, then seal every withdrawal to its recipient. Set `EXIT_KIT_CARDS_DIR` to a folder of `<qor1-address>.card.json` cards for hybrid packets. |
+
+In the web app, open a packet from **Recover**, seal one from **Withdrawals → Seal a packet**, and run **Try to break it** to watch wrong keys, flipped ciphertext, relabeled headers, forged recipients and amounts, and a replayed claim get rejected.
+
+QoreSeal hides the payload only. The header, its size and the timing stay visible, and envelopes are not signed: Exit Kit trusts a decrypted file only after verifying it against Diana. QoreSeal 0.1.0 is pending external review.
+
 ## Independent claim
 
 Check a local file without a signer. If Diana has an indexed payout, the command prints its explorer link.
@@ -228,6 +250,6 @@ Bug reports, documentation fixes, and pull requests are welcome. [Contributing g
 
 ## License and credits
 
-Exit Kit is released under the [MIT License](LICENSE). The bundled Primer Octicons have their own [MIT notice](public/icons/LICENSE). QoreChain's official RDK and QoreSeal provide the protocol and envelope primitives. [QoreChain RDK](https://github.com/qorechain/qorechain-rdk) · [AI usage](AI_USAGE.md)
+Exit Kit is released under the [MIT License](LICENSE). The bundled Primer Octicons have their own [MIT notice](public/icons/LICENSE). QoreChain's official RDK, QoreSeal (ML-KEM-1024 envelopes, recipient cards) and QoreSign (ML-DSA-87 key lookup and derivation), all Apache-2.0, provide the protocol, envelope and signing primitives. [QoreChain RDK](https://github.com/qorechain/qorechain-rdk) · [QoreSeal](https://github.com/qorechain/qoreseal) · [QoreSign](https://github.com/qorechain/qoresign) · [AI usage](AI_USAGE.md)
 
 Feasy, Webflow Altitude, and Dribbble's Payment Management UI with Timeline View informed the design. [Brand notes](brand.md) · [4K crystal animation](assets/exit-kit-crystal-4k.mp4)

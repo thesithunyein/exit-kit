@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Verify and complete a QoreChain rollup withdrawal from your recovery file.">
+    <meta name="description" content="Open a sealed exit packet: a QoreChain rollup withdrawal encrypted to your account with ML-KEM-1024, verified and claimed on Diana.">
     <meta name="theme-color" content="#0b0f12">
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/exit-kit-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/exit-kit-180.png">
@@ -19,10 +19,16 @@
         <a href="#withdrawals" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#search"></use></svg>Withdrawals</a>
         <a href="#guide" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#book"></use></svg>Guide</a>
       </nav>
+      <div class="top-actions">
+      <div class="wallet" id="wallet">
+        <button class="button secondary wallet-button" id="connect-wallet" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Connect QoreX</button>
+        <span class="wallet-state" id="wallet-state" role="status" hidden></span>
+      </div>
       <div class="network" data-connection="checking">
         <img class="network-mark" src="/brand/qorechain.png" alt="" width="16" height="16">
         <span>Diana testnet</span><span class="network-dot" id="network-dot" aria-hidden="true"></span>
         <span class="visually-hidden" id="network-status">Checking network connection</span>
+      </div>
       </div>
     </header>
 
@@ -30,8 +36,8 @@
       <section id="recover" class="route" aria-labelledby="recover-heading">
         <div class="intro recovery-intro">
           <div class="intro-copy">
-            <h1 id="recover-heading" tabindex="-1">Recover a withdrawal.</h1>
-            <p>Waiting on a QoreChain rollup withdrawal? Open your recovery file to check its status on Diana and claim it with QoreX when it’s ready.</p>
+            <h1 id="recover-heading" tabindex="-1">Open a sealed exit packet.</h1>
+            <p>Your rollup withdrawal, encrypted to your QoreChain account with ML-KEM-1024 and bound to your ML-DSA-87 key. Open it on this device, check it on Diana, and claim with QoreX, even if the rollup operator is gone.</p>
             <a class="hero-guide-link" href="#guide">How recovery works <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
           </div>
           <div class="brand-art" id="hero-art" aria-hidden="true">
@@ -46,12 +52,13 @@
             <div class="panel-header"><h2 class="icon-heading" id="file-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file"></use></svg>Recovery file</h2></div>
             <div id="dropzone" class="dropzone">
               <span class="upload-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#upload"></use></svg></span>
-              <strong class="drop-label">Drop your recovery file here</strong>
-              <strong class="pick-label">Select a recovery file</strong>
-              <span class="file-constraint" id="file-constraint">JSON · up to 64 KB</span>
+              <strong class="drop-label">Drop a sealed packet or recovery file here</strong>
+              <strong class="pick-label">Select a sealed packet or recovery file</strong>
+              <span class="file-constraint" id="file-constraint">.sealed or .json · up to 160 KB</span>
               <button id="choose-file" class="button primary" type="button" aria-describedby="file-constraint file-privacy">Choose file</button>
             </div>
-            <input type="file" id="file-input" accept="application/json,.json" hidden>
+            <input type="file" id="file-input" accept="application/json,.json,.sealed" hidden>
+            <input type="file" id="key-input" accept="application/json,.json" hidden>
             <div id="file-loaded" class="file-loaded" hidden>
               <span class="file-icon" aria-hidden="true"><i></i><i></i><i></i></span>
               <div class="file-meta">
@@ -64,7 +71,7 @@
               </div>
             </div>
             <p class="feedback file-feedback" id="file-feedback" role="alert" hidden></p>
-            <p class="small-note" id="file-privacy"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Your file is read only on this device. Nothing is uploaded.</p>
+            <p class="small-note" id="file-privacy"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Packets are decrypted and files are read only on this device. Keys and plaintext are never uploaded.</p>
           </section>
           <section class="panel result-panel" aria-labelledby="result-heading">
             <div class="panel-header"><h2 class="icon-heading" id="result-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#checklist"></use></svg>Withdrawal details</h2></div>
@@ -82,6 +89,15 @@
             <a href="#find-withdrawal">Find your withdrawal on Diana <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
           </aside>
         </div>
+        <section class="panel padded lab" id="lab" aria-labelledby="lab-heading">
+          <div class="lab-intro">
+            <h2 class="icon-heading" id="lab-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Try to break it</h2>
+            <p class="section-description">Seals the real Diana payout from <code>exit-kit-diana</code> batch 1 to a throwaway ML-KEM-1024 key in this tab, then attacks it. Nothing leaves your device except the public payout lookup.</p>
+          </div>
+          <button class="button primary" id="run-lab" type="button">Run attack checks</button>
+          <ol class="lab-results" id="lab-results" hidden></ol>
+          <p class="feedback" id="lab-feedback" role="status" hidden></p>
+        </section>
       </section>
 
       <section id="withdrawals" class="route" aria-labelledby="withdrawals-heading" hidden>
@@ -118,6 +134,17 @@
               <button class="button primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#download"></use></svg>Verify and save</button>
             </form>
             <p id="export-feedback" class="feedback" role="status" hidden></p>
+          </details>
+          <details class="panel padded tool-panel" id="seal-tools">
+            <summary id="seal-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg><span>Seal a packet<span class="tool-preview">Encrypt a verified recovery file to the recipient’s registered ML-KEM-1024 key.</span></span></summary>
+            <p class="section-description">Exit Kit verifies the file against Diana, reads the recipient’s ML-KEM-1024 and ML-DSA-87 keys, checks how they are bound, and seals on this device. Without a recipient card the packet uses ML-KEM-1024 only; with a card it uses hybrid ML-KEM-1024 + X25519.</p>
+            <form id="seal-form" class="form">
+              <label>Recovery file<input name="recovery" type="file" accept="application/json,.json" required></label>
+              <label>Recipient card (optional)<input name="card" type="file" accept="application/json,.json"></label>
+              <button class="button primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#download"></use></svg>Verify binding and seal</button>
+            </form>
+            <p id="seal-feedback" class="feedback" role="status" hidden></p>
+            <div id="seal-result" hidden></div>
           </details>
           <details class="panel padded tool-panel">
             <summary id="batch-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#checklist"></use></svg><span>Check a rollup batch<span class="tool-preview">Look up finality with a rollup ID and batch index.</span></span></summary>
@@ -161,6 +188,7 @@
               <h2 class="icon-heading" id="guide-nav-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#book"></use></svg>On this page</h2>
               <ul>
                 <li><a data-guide-link href="#guide-save">Save your recovery file</a></li>
+                <li><a data-guide-link href="#guide-sealed">Sealed exit packets</a></li>
                 <li><a data-guide-link href="#guide-verify">Check the withdrawal status</a></li>
                 <li><a data-guide-link href="#guide-claim">Claim on Diana</a></li>
                 <li><a data-guide-link href="#guide-troubleshoot">Troubleshoot a claim</a></li>
@@ -178,6 +206,11 @@
             <section>
               <h2 id="guide-save" tabindex="-1">Save your recovery file</h2>
               <p>Save a copy while your rollup app is available. The file contains the recipient, amount, Merkle proof, and signed settlement receipt. Keep it somewhere you can reach from another device.</p>
+            </section>
+            <section>
+              <h2 id="guide-sealed" tabindex="-1">Sealed exit packets</h2>
+              <p>A sealed packet is your recovery file encrypted with QoreSeal (ML-KEM-1024, FIPS 203) to the ML-KEM key your account registered on Diana. Its header (rollup, batch, withdrawal, recipient) is authenticated, so editing it makes the packet fail to open. You can keep a packet in email or cloud storage: only your seal key opens it.</p>
+              <p>Exit Kit seals only to accounts that also hold an ML-DSA-87 key on Diana. With a recipient card, signed by that ML-DSA-87 key and naming the registered ML-KEM key, the packet uses hybrid ML-KEM-1024 + X25519. Open a packet with the seal key file from <code>node scripts/rollup.mjs seal-key</code>; it is checked against the key Diana has registered for your address.</p>
             </section>
             <section>
               <h2 id="guide-verify" tabindex="-1">Check the withdrawal status</h2>
@@ -200,7 +233,8 @@
             </section>
             <section>
               <h2 id="privacy-heading" tabindex="-1">Recovery file privacy</h2>
-              <p>Exit Kit reads the file on your device and uses public rollup and batch identifiers to query Diana. When you approve a claim, your wallet sends the withdrawal transaction and proof to QoreChain.</p>
+              <p>Packets are decrypted in your browser with your seal key; the key, the decrypted file, and the amount and proof inside it are never uploaded. Exit Kit uses public rollup and batch identifiers and public account keys to query Diana. When you approve a claim, your wallet sends the withdrawal transaction and proof to QoreChain, where they become public.</p>
+              <p>QoreSeal hides the payload only: the packet header and its size are visible to whoever holds the packet. ML-KEM encryption does not prove who sealed a packet; Exit Kit trusts the recovery file inside only after verifying its proof and signed receipt against Diana.</p>
               <a class="guide-text-link" href="https://docs.qorechain.io/rollups/zk-stark-withdrawals/" target="_blank" rel="noreferrer">QoreChain withdrawal docs <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#link-external"></use></svg></a>
             </section>
           </article>
@@ -208,8 +242,9 @@
       </section>
     </main>
     <footer class="footer">
-      <span>Local file processing · Diana testnet</span>
+      <span>QoreChain Developer Fest · Encrypted Apps · Diana testnet</span>
       <div class="footer-links">
+        <a href="#lab"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#checklist"></use></svg>Try to break it</a>
         <a href="#privacy"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Privacy</a>
         <a href="#operator"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#gear"></use></svg>Operator</a>
         <a href="https://github.com/thesithunyein/exit-kit"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#mark-github"></use></svg>GitHub</a>

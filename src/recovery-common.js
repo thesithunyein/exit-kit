@@ -1,5 +1,6 @@
 export const CHAIN_ID = 'qorechain-diana';
 export const FILE_LIMIT = 64 * 1024;
+export const SEALED_LIMIT = 160 * 1024;
 
 export class RecoveryError extends Error {}
 

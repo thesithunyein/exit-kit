@@ -82,7 +82,7 @@ export function walletWithdrawalMessage(claim, submitter) {
   return { typeUrl: message.typeUrl, value: createRdkRegistry().encode(message) };
 }
 
-function chainFetch(url, options) {
+export function chainFetch(url, options) {
   const parsed = new URL(url);
   if (parsed.pathname.startsWith('/api/diana/')) {
     const path = parsed.pathname.slice('/api/diana'.length) + parsed.search;
