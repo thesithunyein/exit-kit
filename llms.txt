@@ -1,0 +1,12 @@
+# Exit Kit
+
+> QoreChain Developer Fest entry, category Encrypted Apps (solo). A quantum-safe locked file (QoreSeal ML-KEM-1024, hybrid with X25519 when an ML-DSA-87-signed recipient card verifies) that lets the owner of a QoreChain Diana rollup withdrawal unlock, verify and claim it even when the rollup's operator is offline. Encryption and decryption run client-side. MIT licensed. Built 27–29 Nov 2026.
+
+- [Submission checklist and requirement evidence](SUBMISSION.md)
+- [README](README.md)
+- [On-chain evidence](EVIDENCE.md)
+- [Threat model](THREAT_MODEL.md)
+- [AI usage](AI_USAGE.md)
+- [Core sealing code](src/sealed-packet.js)
+- [Tests](test/sealed-packet.test.js)
+- [Live app](https://exit-kit-alpha.vercel.app)

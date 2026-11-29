@@ -23,7 +23,7 @@
 
 ## QoreChain Developer Fest · Encrypted Apps
 
-Exit Kit is entered in the **Encrypted Apps** category. Each required element maps to code and Diana evidence:
+Exit Kit is entered in the **Encrypted Apps** category (solo entry). **[SUBMISSION.md](SUBMISSION.md)** maps every rule and requirement to evidence on one page. Each required element maps to code and Diana evidence:
 
 | Requirement | Where it is | Evidence |
 | --- | --- | --- |
