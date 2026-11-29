@@ -745,3 +745,24 @@ dd { margin: 0; overflow-wrap: anywhere; font: 12px/1.65 var(--mono); }
 .glossary dt { font-weight: 640; }
 .glossary dd { margin: 0; color: var(--muted); line-height: 1.55; }
 .tech-note { display: block; margin-top: 8px; font-size: 12px; opacity: .75; }
+
+/* Hero art: show the whole crystal, larger, with soft edges */
+@media (min-width: 600px) {
+  .brand-art { width: 42%; }
+  .brand-art[data-video] {
+    mask-image: linear-gradient(to right, transparent, black 18%, black 84%, transparent),
+      linear-gradient(to bottom, transparent, black 8%, black 92%, transparent);
+    mask-composite: intersect;
+  }
+  .brand-art[data-video] video {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform: translate(-50%, -50%) scale(2);
+    object-fit: contain;
+    mask-image: none;
+  }
+}
