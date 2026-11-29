@@ -13,6 +13,16 @@ node scripts/claim.mjs evidence/vigil-payout.json
 node scripts/check-diana.mjs
 ```
 
+## Sealed exit packet (Encrypted Apps)
+
+- On 29 November 2026 the recipient `qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262` derived its QoreSeal key from its Diana signer and signed a recipient card with its ML-DSA-87 key. The CLI verified the card against the ML-DSA-87 and ML-KEM-1024 keys Diana has registered for the account before saving it. [Recipient card](evidence/sealed/recipient.card.json) · [Recipient KEM registration](https://explore.qore.network/tx/74F1CF0EA8AB33759EE086967D05B67ABB1461FA600A0324842EEC5BFAF52028)
+- `seal-recovery` verified the public recovery file against Diana (state: paid), resolved the recipient through the card (`binding: recipient-card`), and sealed it with hybrid ML-KEM-1024 + X25519. [Sealed packet](evidence/sealed/exit-kit-diana-1-0.sealed)
+- `open-recovery` opened the packet with the recipient's seal key, confirmed the key matches the ML-KEM-1024 key registered on Diana, and returned withdrawal 0 of batch 1. The seal key stays outside the repository.
+
+```sh
+node scripts/rollup.mjs open-recovery evidence/sealed/exit-kit-diana-1-0.sealed <seal-key.secret.json> <out.recovery.json>
+```
+
 ## Local tests
 
 `npm test` checks Qledger tree compatibility, tamper rejection, numeric boundaries, network binding, message construction, and the public-read proxy allowlist. It also seals and opens an ML-KEM responder note through the operator CLI’s envelope helper and rejects the wrong recipient key and rollup ID. The ML-KEM test uses ephemeral keys.

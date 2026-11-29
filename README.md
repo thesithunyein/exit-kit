@@ -40,7 +40,7 @@ The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup 
 | `qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262` | Independent recipient and claim submitter; registered ML-KEM key |
 | `exit-kit-diana` | Qledger v1 rollup ID on Diana (`qorechain-diana`) |
 
-<!-- After running the sealed-packet demo, add a row: sealed packet + recipient card in evidence/sealed/ -->
+**Sealed packet on Diana keys.** The real batch 1 payout is sealed with hybrid ML-KEM-1024 + X25519 to the recipient's registered ML-KEM key, using a recipient card signed by its ML-DSA-87 key and verified against Diana. Open [`evidence/sealed/exit-kit-diana-1-0.sealed`](evidence/sealed/exit-kit-diana-1-0.sealed) in the [web app](https://exit-kit-alpha.vercel.app/#recover) to see its authenticated header; only the recipient's seal key decrypts it. [Recipient card](evidence/sealed/recipient.card.json)
 
 ## What is Exit Kit?
 
