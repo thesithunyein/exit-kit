@@ -713,3 +713,15 @@ dd { margin: 0; overflow-wrap: anywhere; font: 12px/1.65 var(--mono); }
 .lab-row[data-outcome="error"] { border-color: #895b58; }
 .lab-copy strong { font-size: 15px; }
 @media (min-width: 600px) { .recovery-intro .intro-copy { max-width: 70%; } }
+
+/* Header: wallet status lives in the button; the header can no longer overlap */
+.top-actions { min-width: 0; flex-shrink: 1; }
+.wallet-button { max-width: 170px; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans); }
+.wallet-button #wallet-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-button[data-tone="good"] { border-color: var(--accent-line); color: var(--accent); background: var(--accent-surface); }
+.wallet-button[data-tone="error"] { border-color: #895b58; color: var(--red); }
+@media (min-width: 600px) {
+  .top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .top > nav { justify-self: center; }
+}
+@media (max-width: 1100px) { .network > span:not(.network-dot):not(.visually-hidden) { display: none; } }

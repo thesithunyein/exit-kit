@@ -727,40 +727,47 @@ $('run-lab').addEventListener('click', async event => {
   } finally { button.disabled = false; }
 });
 
+function walletState(label, tone, detail) {
+  const button = $('connect-wallet');
+  $('wallet-label').textContent = label;
+  button.dataset.tone = tone;
+  button.title = detail;
+  $('wallet-status').textContent = detail;
+}
+
+function shortAddress(address) {
+  return address.slice(0, 7) + '…' + address.slice(-4);
+}
+
 $('connect-wallet').addEventListener('click', async event => {
   const button = event.currentTarget;
   const wallet = window.qorex?.native;
-  const state = $('wallet-state');
   if (!wallet?.enable || !wallet?.getKey) {
-    state.textContent = 'QoreX not found';
-    state.dataset.tone = 'error';
-    state.hidden = false;
+    walletState('QoreX', 'error', 'QoreX was not found in this browser. Install the QoreX extension, then reload.');
     return;
   }
   button.disabled = true;
+  walletState('Connecting…', 'neutral', 'Approve the connection in QoreX.');
+  let address;
   try {
     await wallet.enable(CHAIN_ID);
-    const { bech32Address: address } = await wallet.getKey(CHAIN_ID);
-    state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · checking keys';
-    state.dataset.tone = 'neutral';
-    state.hidden = false;
-    button.hidden = true;
+    ({ bech32Address: address } = await wallet.getKey(CHAIN_ID));
+  } catch (error) {
+    console.warn('QoreX connection failed', error);
+    const rejected = error?.code === 4001 || /reject|denied|cancel/i.test(String(error?.message));
+    walletState('Retry QoreX', 'error', rejected ? 'The connection was rejected in QoreX.'
+      : 'QoreX could not connect to Diana (' + (error?.message || 'unknown error') + '). Unlock QoreX, select Diana testnet, then retry.');
+    button.disabled = false;
+    return;
+  }
+  walletState(shortAddress(address), 'neutral', 'Checking the ML-KEM-1024 and ML-DSA-87 keys Diana has registered for ' + address + '.');
+  try {
     const { resolveBoundRecipient, fetch } = await loadSeal();
-    try {
-      await resolveBoundRecipient({ rest, fetch, address });
-      state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · ML-KEM-1024 key bound to ML-DSA-87 ✓';
-      state.dataset.tone = 'good';
-    } catch (error) {
-      state.textContent = address.slice(0, 10) + '…' + address.slice(-4) + ' · ' +
-        (error instanceof RecoveryError ? 'no bound ML-KEM key yet' : 'key check unavailable');
-      state.dataset.tone = 'error';
-      state.title = messageFor(error);
-    }
-  } catch {
-    state.textContent = 'QoreX connection canceled';
-    state.dataset.tone = 'error';
-    state.hidden = false;
-    button.hidden = false;
+    await resolveBoundRecipient({ rest, fetch, address });
+    walletState('✓ ' + shortAddress(address), 'good', address + ': ML-KEM-1024 key registered and bound to an ML-DSA-87 key on Diana.');
+  } catch (error) {
+    walletState(shortAddress(address), 'error', error instanceof RecoveryError
+      ? address + ': ' + error.message : 'Diana could not be reached to check your keys.');
   } finally { button.disabled = false; }
 });
 
