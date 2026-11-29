@@ -352,7 +352,10 @@ function renderSealedPrompt(packet) {
   const actions = node('div', '', 'actions');
   const open = controls('Open with seal key', () => $('key-input').click(), true);
   open.id = 'open-sealed';
-  actions.append(open);
+  actions.append(open, controls('Watch a packet open and get attacked', () => {
+    location.hash = 'lab';
+    $('run-lab').click();
+  }));
   view.append(actions);
   $('result').replaceChildren(view);
   $('result').hidden = false;
@@ -645,6 +648,7 @@ $('seal-form').addEventListener('submit', async event => {
 
 function labRow(title, outcome, detail) {
   const item = node('li', '', 'lab-row');
+  item.dataset.outcome = outcome;
   const badge = node('span', outcome === 'pass' ? 'Opened' : outcome === 'blocked' ? 'Rejected' : 'Error', 'status');
   badge.dataset.state = outcome === 'pass' ? 'paid' : outcome === 'blocked' ? 'ready' : 'unavailable';
   const copy = node('div', '', 'lab-copy');
@@ -664,6 +668,7 @@ $('run-lab').addEventListener('click', async event => {
   button.disabled = true;
   list.replaceChildren();
   list.hidden = false;
+  $('lab-score').hidden = true;
   feedback('lab-feedback', 'Sealing the sample and running attacks on this device.');
   try {
     const [{ generateSealKeys }, seal] = await Promise.all([import('@qorechain/qoreseal'), loadSeal()]);
@@ -709,7 +714,14 @@ $('run-lab').addEventListener('click', async event => {
     } catch (error) {
       list.append(labRow('Replay the already-paid claim', 'error', messageFor(error)));
     }
-    feedback('lab-feedback', 'Done. The throwaway keys existed only in this tab.', 'good');
+    const rows = [...list.querySelectorAll('.lab-row')];
+    const attackRows = rows.slice(1);
+    const blocked = attackRows.filter(row => row.dataset.outcome === 'blocked').length;
+    $('lab-score').textContent = blocked + ' / ' + attackRows.length + ' attacks blocked' +
+      (rows[0]?.dataset.outcome === 'pass' ? ' · recipient opened ✓' : '');
+    $('lab-score').dataset.tone = blocked === attackRows.length ? 'good' : 'error';
+    $('lab-score').hidden = false;
+    feedback('lab-feedback', 'The throwaway keys existed only in this tab.', 'good');
   } catch (error) {
     feedback('lab-feedback', messageFor(error), 'error');
   } finally { button.disabled = false; }
@@ -752,6 +764,19 @@ $('connect-wallet').addEventListener('click', async event => {
   } finally { button.disabled = false; }
 });
 
+$('hero-open').addEventListener('click', () => $('file-input').click());
+$('hero-sample').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const response = await fetch('/samples/exit-kit-diana-1-0.sealed', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Sample unavailable');
+    await readFile(new File([await response.text()], 'exit-kit-diana-1-0.sealed', { type: 'application/json' }));
+    $('file-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch {
+    feedback('file-feedback', 'The sample packet could not be loaded. Try again.', 'error');
+  } finally { button.disabled = false; }
+});
 $('key-input').addEventListener('change', event => {
   void openWithKey(event.target.files[0]);
   event.target.value = '';

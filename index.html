@@ -21,7 +21,7 @@
       </nav>
       <div class="top-actions">
       <div class="wallet" id="wallet">
-        <button class="button secondary wallet-button" id="connect-wallet" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Connect QoreX</button>
+        <button class="button secondary wallet-button" id="connect-wallet" type="button" aria-label="Connect QoreX wallet" title="Connect QoreX and check your key binding"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>QoreX</button>
         <span class="wallet-state" id="wallet-state" role="status" hidden></span>
       </div>
       <div class="network" data-connection="checking">
@@ -37,8 +37,17 @@
         <div class="intro recovery-intro">
           <div class="intro-copy">
             <h1 id="recover-heading" tabindex="-1">Open a sealed exit packet.</h1>
-            <p>Your rollup withdrawal, encrypted to your QoreChain account with ML-KEM-1024 and bound to your ML-DSA-87 key. Open it on this device, check it on Diana, and claim with QoreX, even if the rollup operator is gone.</p>
-            <a class="hero-guide-link" href="#guide">How recovery works <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
+            <p>Your rollup exit, encrypted to your QoreChain key. Claim it even if the operator is gone.</p>
+            <div class="hero-actions">
+              <button class="button primary hero-button" id="hero-open" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Open a sealed packet</button>
+              <button class="button secondary hero-button" id="hero-sample" type="button">Try a sample</button>
+              <a class="hero-guide-link" href="#guide">How it works <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
+            </div>
+            <a class="proof-card" href="https://explore.qore.network/tx/53FE5467F53408563288ACFF77C58A3791E0CFF52C916201905A220CDFDF8705" target="_blank" rel="noreferrer">
+              <span class="proof-label"><span class="proof-dot" aria-hidden="true"></span>Latest sealed exit on Diana</span>
+              <span class="proof-amount">1 QOR <span>claimed with the operator offline</span></span>
+              <span class="proof-tags"><span>exit-kit-diana · batch 1</span><span>ML-KEM-1024 + X25519</span><span>ML-DSA-87 card</span></span>
+            </a>
           </div>
           <div class="brand-art" id="hero-art" aria-hidden="true">
             <img src="/brand/exit-kit-crystal-poster.webp" width="280" height="280" alt="">
@@ -95,6 +104,7 @@
             <p class="section-description">Seals the real Diana payout from <code>exit-kit-diana</code> batch 1 to a throwaway ML-KEM-1024 key in this tab, then attacks it. Nothing leaves your device except the public payout lookup.</p>
           </div>
           <button class="button primary" id="run-lab" type="button">Run attack checks</button>
+          <p class="lab-score" id="lab-score" role="status" hidden></p>
           <ol class="lab-results" id="lab-results" hidden></ol>
           <p class="feedback" id="lab-feedback" role="status" hidden></p>
         </section>
