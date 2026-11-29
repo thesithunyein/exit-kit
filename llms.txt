@@ -10,3 +10,4 @@
 - [Core sealing code](src/sealed-packet.js)
 - [Tests](test/sealed-packet.test.js)
 - [Live app](https://exitkit.sithunyein.com)
+- [Demo video](https://youtu.be/j9mf385Z60k)

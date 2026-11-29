@@ -2,7 +2,7 @@
 
 **Project:** Exit Kit · **Category:** Encrypted Apps · **Team:** 1 member (Sithu Nyein, GitHub `thesithunyein`, Myanmar, student) · **Special awards:** Best AI-Native Build, Quantum Campus
 
-**Live app:** https://exitkit.sithunyein.com · **Repository:** https://github.com/thesithunyein/exit-kit · **Demo video (≤ 3 min):** _link added on the project page_
+**Live app:** https://exitkit.sithunyein.com · **Repository:** https://github.com/thesithunyein/exit-kit · **Demo video (≤ 3 min):** https://youtu.be/j9mf385Z60k
 
 **One line:** a quantum-safe locked file (ML-KEM-1024) that only the withdrawal's owner can open, verified on QoreChain Diana, so a rollup withdrawal can be claimed even when the rollup's app or operator is offline.
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | Public GitHub repository, MIT or Apache-2.0 | ✅ Public, [MIT](LICENSE) |
 | README | ✅ [README.md](README.md) |
-| Video of up to 3 minutes | ✅ Linked on the project page |
+| Video of up to 3 minutes | ✅ [Demo video](https://youtu.be/j9mf385Z60k) |
 | Testnet addresses used | ✅ See below |
 | Open-source libraries, kits and templates credited | ✅ [README credits](README.md#license-and-credits): QoreChain RDK, QoreSeal, QoreSign (Apache-2.0), Primer Octicons (MIT) |
 | Built during the event (4 Nov – 2 Dec 2026) | ✅ First commit 27 Nov 2026; all commits 27–29 Nov 2026 |
