@@ -18,8 +18,9 @@
 </p>
 
 <p align="center">
-  <a href="https://exitkit.sithunyein.com/#recover">Recover</a> ·
-  <a href="https://exitkit.sithunyein.com/#withdrawals">Find a withdrawal</a> ·
+  <a href="https://exitkit.sithunyein.com/#recover">Claim</a> ·
+  <a href="https://exitkit.sithunyein.com/#seal-packet">Lock a file</a> ·
+  <a href="https://exitkit.sithunyein.com/#lab">Attack demo</a> ·
   <a href="#how-it-works">Architecture</a> ·
   <a href="EVIDENCE.md">Verification</a> ·
   <a href="SECURITY.md">Security</a>
@@ -34,7 +35,7 @@ Exit Kit is entered in the **Encrypted Apps** category (solo entry). **[SUBMISSI
 | ML-KEM-1024 encryption | `src/sealed-packet.js` seals the whole recovery file with QoreSeal (ML-KEM-1024, FIPS 203; hybrid ML-KEM-1024 + X25519 with a recipient card) | `test/sealed-packet.test.js`, **Try to break it** in the [web app](https://exitkit.sithunyein.com/#lab) |
 | Registered recipient keys | Keys are read only from Diana's KEM registry (`/qorechain/pqc/v1/kem/{address}`); sealing is refused without one | [Operator KEM registration](https://explore.qore.network/tx/DEA04DE1A5CEBB552166F3918FD26C59094A96A38CF28618CEFA45EB2B64C493) · [Recipient KEM registration](https://explore.qore.network/tx/74F1CF0EA8AB33759EE086967D05B67ABB1461FA600A0324842EEC5BFAF52028) |
 | ML-DSA key binding | Recipient card signed with the account's registered ML-DSA-87 key and naming its ML-KEM key, verified against Diana; without a card, the account must hold an ML-DSA-87 key and the registry entry comes from a hybrid-signed transaction | `resolveBoundRecipient`, card tests, `node scripts/rollup.mjs card` |
-| Client-side encryption and decryption | Sealing (**Withdrawals → Seal a packet**) and opening (**Recover**) run in the browser; the seal key and plaintext are never uploaded | [Web app](https://exitkit.sithunyein.com/) · `seal-recovery` / `open-recovery` CLI |
+| Client-side encryption and decryption | Locking (**Tools → Lock a file for someone**) and unlocking (**Claim → Unlock with my key file**) run in the browser; the key file and unlocked details are never uploaded | [Web app](https://exitkit.sithunyein.com/) · `seal-recovery` / `open-recovery` CLI |
 
 The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup on Diana, verifies ML-DSA-87 settlement receipts, and lets a recipient claim while the operator is offline ([payout](https://explore.qore.network/tx/53FE5467F53408563288ACFF77C58A3791E0CFF52C916201905A220CDFDF8705)).
 
@@ -212,7 +213,7 @@ A sealed packet (`.sealed`) is a recovery file encrypted with [QoreSeal](https:/
 | `node scripts/rollup.mjs open-recovery <in.sealed> <seal-key.secret.json> <out.recovery.json>` | Open a packet and check the key against Diana. |
 | `EXIT_KIT_SEAL_DIR=sealed node scripts/rollup.mjs watch` | Watchtower: replay batches, then seal every withdrawal to its recipient. Set `EXIT_KIT_CARDS_DIR` to a folder of `<qor1-address>.card.json` cards for hybrid packets. |
 
-In the web app, open a packet from **Recover**, seal one from **Withdrawals → Seal a packet**, and run **Try to break it** to watch wrong keys, flipped ciphertext, relabeled headers, forged recipients and amounts, and a replayed claim get rejected.
+In the web app, unlock a file from **Claim**, lock one from **Tools → Lock a file for someone**, and click **Watch the attack demo** to watch wrong keys, flipped ciphertext, relabeled headers, forged recipients and amounts, and a replayed claim get rejected.
 
 QoreSeal hides the payload only. The header, its size and the timing stay visible, and envelopes are not signed: Exit Kit trusts a decrypted file only after verifying it against Diana. QoreSeal 0.1.0 is pending external review.
 
