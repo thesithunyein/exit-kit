@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://exit-kit-alpha.vercel.app/"><img src="docs/exit-kit-hero.webp" width="860" alt="Exit Kit home page: Always get your money out. Buttons to open a locked file, see an example, or watch the attack demo, and a real 1 QOR example claimed while the app was offline."></a>
+</p>
+
+<p align="center">
   <a href="https://exit-kit-alpha.vercel.app/#recover">Recover</a> ·
   <a href="https://exit-kit-alpha.vercel.app/#withdrawals">Find a withdrawal</a> ·
   <a href="#how-it-works">Architecture</a> ·
