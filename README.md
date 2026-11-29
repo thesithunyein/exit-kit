@@ -4,7 +4,7 @@
 
 <h1 align="center">Exit Kit</h1>
 
-<p align="center"><strong>Sealed exit packets: your QoreChain rollup withdrawal, encrypted to your account with ML-KEM-1024 and claimable even when the operator is gone.</strong></p>
+<p align="center"><strong>Get your money out, even if the app is gone.</strong><br>A quantum-safe locked file only you can open, verified on QoreChain, so you can always claim your rollup withdrawal.</p>
 
 <p align="center">
   <a href="https://exit-kit-alpha.vercel.app/"><img alt="Live web app" src="https://img.shields.io/badge/Web_app-Live-92d6d3?style=flat-square&amp;logo=vercel&amp;logoColor=white&amp;labelColor=161c20"></a>
@@ -44,7 +44,35 @@ The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup 
 
 ## What is Exit Kit?
 
-Exit Kit is an independent recovery tool for Qledger v1 withdrawals on QoreChain's Diana testnet. Recovery files can be sealed to the recipient's registered ML-KEM-1024 key, so they can be stored anywhere. Open a sealed packet or recovery file to verify the amount, original recipient, and payout status. If the withdrawal is ready, submit the claim with QoreX or use the command-line signer against Diana directly.
+**Get your money out, even if the app is gone.** Exit Kit saves a rollup withdrawal as a locked file that only its owner can open. Open the file in the browser, unlock it with your key file, and Exit Kit checks it against QoreChain and lets you claim the funds, with no help from the rollup's own app or operator.
+
+### Who it is for
+
+- **People using rollup apps** on QoreChain (payments, games, trading) who want a guaranteed way out without learning how rollups work.
+- **Rollup operators** who want to promise users "you can always leave, even if we go down". The watchtower locks a file for every withdrawal automatically.
+- **Wallets and support teams** who need to hand someone their withdrawal details over email or chat without exposing them.
+
+### Why it exists
+
+- **Rollup apps can go offline.** When a rollup's website or servers stop, ordinary users cannot build the proof they need to withdraw, and their money looks stuck.
+- **A plain backup file is not safe enough.** Anyone who sees it learns the amount and address, and someone could edit it to trick you.
+- **Quantum computers change the threat.** QoreChain is built for a post-quantum future, so the lock uses ML-KEM-1024 (FIPS 203) and is tied to the owner's ML-DSA-87 (FIPS 204) signing key, so no one can swap in their own.
+
+### How it keeps you safe
+
+- Only your key file opens the locked file. Even the rollup operator's real key is refused.
+- Change one byte or relabel the file and it no longer opens.
+- After unlocking, the proof and signed settlement receipt are checked against QoreChain, so a fake or edited withdrawal is caught.
+- The payout can only go to the address in the proof, and Diana pays each withdrawal once.
+- Everything runs on your device. The file, the key, and the unlocked details are never uploaded.
+
+### Try it in 30 seconds
+
+1. Open [Exit Kit](https://exit-kit-alpha.vercel.app/) and click **See an example**. It loads a real locked withdrawal from Diana.
+2. Click **No key? Watch a demo**. Exit Kit locks a real withdrawal with a throwaway key and runs six attacks against it. All six are blocked.
+3. Have a key file? Click **Unlock with my key file** to see the amount, the recipient, and the payout on Diana.
+
+**In one line:** a quantum-safe locked file that only you can open, verified on QoreChain, so you can always claim your rollup withdrawal.
 
 ## Verify a Diana withdrawal
 
@@ -64,9 +92,10 @@ A rollup's interface can go offline while a withdrawal is still waiting to be cl
 
 | What you have | Where to start |
 | --- | --- |
-| A recovery JSON file | Open it in [Recover](https://exit-kit-alpha.vercel.app/#recover). |
-| The L1 hash of a completed payout | Open the receipt in [Withdrawals](https://exit-kit-alpha.vercel.app/#withdrawals). |
-| Claim details and the Merkle proof for an unpaid withdrawal | Create a recovery file in [Withdrawals](https://exit-kit-alpha.vercel.app/#withdrawals). |
+| A locked `.sealed` file and your key file | Open it in [Claim](https://exit-kit-alpha.vercel.app/#recover). |
+| A recovery JSON file | Open it in [Claim](https://exit-kit-alpha.vercel.app/#recover), or lock it for its owner in [Tools](https://exit-kit-alpha.vercel.app/#seal-packet). |
+| The L1 hash of a completed payout | Open the receipt in [Tools](https://exit-kit-alpha.vercel.app/#withdrawals). |
+| Claim details and the Merkle proof for an unpaid withdrawal | Make a withdrawal file in [Tools](https://exit-kit-alpha.vercel.app/#create-recovery-file). |
 | A supported file and a local Diana signer | Use the [independent claim CLI](#independent-claim). |
 
 ## How it works
