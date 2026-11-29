@@ -55,7 +55,7 @@ function checkHeader(header) {
       typeof header.withdrawalIndex !== 'string' || !INDEX.test(header.withdrawalIndex) ||
       typeof header.recipient !== 'string' || !isCanonicalQorAddress(header.recipient) ||
       !(header.mode in BINDINGS) || header.binding !== BINDINGS[header.mode]) {
-    throw new RecoveryError('This sealed packet has an unsupported or damaged header.');
+    throw new RecoveryError('This locked file is damaged or from an unsupported version.');
   }
   return { chainId: header.chainId, rollupId: header.rollupId, batchIndex: header.batchIndex,
     withdrawalIndex: header.withdrawalIndex, recipient: header.recipient, mode: header.mode, binding: header.binding };
@@ -99,11 +99,11 @@ export function parseSealedPacket(text) {
 }
 
 function openFailure(error) {
-  if (isQoreSealError(error, 'NOT_A_RECIPIENT')) return 'This key is not a recipient of the packet.';
+  if (isQoreSealError(error, 'NOT_A_RECIPIENT')) return 'This key file doesn’t unlock this file. Check that it belongs to the address shown.';
   if (isQoreSealError(error, 'MALFORMED_ENVELOPE') || isQoreSealError(error, 'UNSUPPORTED_VERSION')) {
-    return 'The sealed packet is damaged.';
+    return 'This locked file is damaged. Ask for a fresh copy.';
   }
-  return 'The packet did not decrypt: the key is wrong or the packet was modified.';
+  return 'This file won’t unlock: the key is wrong or the file was changed.';
 }
 
 /** Decrypt on this device, then re-validate the recovery file it holds. */
@@ -121,7 +121,7 @@ export function openSealedPacket(packet, keys) {
   const file = parseRecovery(text);
   for (const field of ['rollupId', 'batchIndex', 'withdrawalIndex', 'recipient']) {
     if (file[field] !== packet.header[field]) {
-      throw new RecoveryError('The packet header does not match the recovery file inside it.');
+      throw new RecoveryError('This file was changed: its label doesn’t match what’s inside.');
     }
   }
   return file;

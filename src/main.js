@@ -17,6 +17,7 @@ const routeTargets = new Map([
   ['guide-claim', ['guide', 'guide-claim']],
   ['guide-troubleshoot', ['guide', 'guide-troubleshoot']],
   ['guide-sealed', ['guide', 'guide-sealed']],
+  ['guide-words', ['guide', 'guide-words']],
   ['seal-packet', ['withdrawals', 'seal-heading']],
   ['lab', ['recover', 'lab-heading']],
 ]);
@@ -88,7 +89,7 @@ function feedback(id, message, tone = 'neutral') {
 }
 
 function messageFor(error) {
-  return error instanceof RecoveryError ? error.message : 'Diana could not be reached. Try again.';
+  return error instanceof RecoveryError ? error.message : 'We couldn’t reach QoreChain. Check your internet and try again.';
 }
 
 function detailList(rows) {
@@ -130,19 +131,19 @@ function txLink(txHash) {
 const states = {
   checking: 'Checking Diana',
   ready: 'Ready to claim',
-  pending: 'Waiting for finality',
+  pending: 'Not ready yet',
   paid: 'Already claimed',
   unavailable: 'Unable to verify',
-  rejected: 'Verification failed',
+  rejected: 'This file doesn’t check out',
 };
 
 const stateDescriptions = {
-  checking: 'Verifying the signed receipt and withdrawal proof against QoreChain.',
-  ready: 'Review the destination before approving the claim in QoreX.',
-  pending: 'The batch must finalize on QoreChain before you can claim.',
-  paid: 'Diana has recorded the payout to the recipient below.',
-  unavailable: 'The withdrawal could not be confirmed. Check again for the latest chain status.',
-  rejected: 'Replace the file if you downloaded another copy from your rollup.',
+  checking: 'Checking your withdrawal on QoreChain…',
+  ready: 'You can claim this now. Check the address below, then approve in QoreX.',
+  pending: 'QoreChain is still confirming this withdrawal. Check again later.',
+  paid: 'This money has already been paid out to the address below.',
+  unavailable: 'We couldn’t confirm this right now. Try again in a minute.',
+  rejected: 'Something in this file is wrong or was changed. Try another copy.',
 };
 
 function selectFile(name, state, status) {
@@ -193,7 +194,7 @@ function renderFile(status = { state: 'checking' }) {
   if (status.receiptVerified) {
     const amountCard = node('div', '', 'amount-card');
     const summary = node('div', '', 'amount-header');
-    summary.append(node('span', 'Withdrawal amount', 'amount-label'), badge);
+    summary.append(node('span', 'Amount', 'amount-label'), badge);
     amountCard.append(summary, node('p', formatAmount(file.amount), 'amount'),
       node('p', stateDescriptions[status.state], 'state-copy'));
     const recipient = node('div', '', 'recipient-value');
@@ -201,7 +202,7 @@ function renderFile(status = { state: 'checking' }) {
     copy.className = 'button text-button';
     copy.setAttribute('aria-label', 'Copy recipient address');
     recipient.append(node('span', file.recipient), copy);
-    view.append(amountCard, detailList([['Recipient', recipient]]));
+    view.append(amountCard, detailList([['Goes to', recipient]]));
     if (status.txHash) view.append(txLink(status.txHash));
   } else {
     const state = node('div', '', 'result-state');
@@ -216,7 +217,7 @@ function renderFile(status = { state: 'checking' }) {
   }
   if (status.receiptVerified) {
     disclosure = node('details', '', 'verification');
-    disclosure.append(node('summary', 'View verification'));
+    disclosure.append(node('summary', 'Technical details'));
     const checks = node('ul', '', 'checks');
     const sealedChecks = currentSource?.sealed ? [
       'Packet decrypted on this device with ' + (currentSource.mode === 'hybrid'
@@ -312,7 +313,7 @@ async function readFile(file) {
       const packet = parseSealedPacket(text);
       if (id !== requestId) return;
       currentSealed = packet;
-      selectFile(file.name, 'loaded', 'Sealed packet · open it with your seal key');
+      selectFile(file.name, 'loaded', 'Locked file · unlock it with your key file');
       renderSealedPrompt(packet);
       return;
     }
@@ -335,24 +336,24 @@ async function readFile(file) {
   }
 }
 
-const modeLabels = { hybrid: 'Hybrid ML-KEM-1024 + X25519', mlkem: 'ML-KEM-1024' };
-const bindingLabels = { 'recipient-card': 'ML-DSA-87 recipient card', 'kem-registry': 'KEM registry (hybrid-signed)' };
+const modeLabels = { hybrid: 'Quantum-safe (ML-KEM-1024 + X25519)', mlkem: 'Quantum-safe (ML-KEM-1024)' };
+const bindingLabels = { 'recipient-card': 'Signed by the owner (ML-DSA-87 card)', 'kem-registry': 'Owner’s registered key (ML-DSA-87 account)' };
 
 function renderSealedPrompt(packet) {
   const view = node('div', '', 'result-body');
   const state = node('div', '', 'result-state');
-  const badge = node('span', 'Sealed', 'status');
+  const badge = node('span', 'Locked', 'status');
   badge.dataset.state = 'pending';
-  state.append(badge, node('p', 'Only the recipient’s seal key opens this packet. The amount and proof stay encrypted until you open it here.', 'state-copy'));
+  state.append(badge, node('p', 'This file is locked. Unlock it with your key file to see the amount and claim it.', 'state-copy'));
   const h = packet.header;
   view.append(state, detailList([
-    ['Recipient', h.recipient], ['Rollup', h.rollupId], ['Batch', '#' + h.batchIndex],
-    ['Withdrawal', '#' + h.withdrawalIndex], ['Encryption', modeLabels[h.mode]], ['Key binding', bindingLabels[h.binding]],
+    ['For', h.recipient], ['Protection', modeLabels[h.mode]], ['Lock owner', bindingLabels[h.binding]],
+    ['Withdrawal', h.rollupId + ' · batch ' + h.batchIndex + ' · #' + h.withdrawalIndex],
   ]));
   const actions = node('div', '', 'actions');
-  const open = controls('Open with seal key', () => $('key-input').click(), true);
+  const open = controls('Unlock with my key file', () => $('key-input').click(), true);
   open.id = 'open-sealed';
-  actions.append(open, controls('Watch a packet open and get attacked', () => {
+  actions.append(open, controls('No key? Watch a demo', () => {
     location.hash = 'lab';
     $('run-lab').click();
   }));
@@ -367,13 +368,13 @@ function renderSealedPrompt(packet) {
 async function openWithKey(keyFile) {
   if (!keyFile || !currentSealed || claimInProgress) return;
   const id = requestId;
-  feedback('recover-feedback', 'Decrypting on this device.');
+  feedback('recover-feedback', 'Unlocking on this device…');
   try {
     if (keyFile.size > 4096) throw new RecoveryError('This is not an Exit Kit seal key file.');
     const { parseSealKeyFile, openSealedPacket, keyMatchesChain, fetch } = await loadSeal();
     const { address, keys } = parseSealKeyFile(await keyFile.text());
     if (address !== currentSealed.header.recipient) {
-      throw new RecoveryError('This seal key belongs to ' + address + ', not the packet’s recipient.');
+      throw new RecoveryError('This key file belongs to a different account (' + address + '). Choose the key for the address shown.');
     }
     const file = openSealedPacket(currentSealed, keys);
     if (id !== requestId) return;
@@ -382,7 +383,7 @@ async function openWithKey(keyFile) {
     if (id !== requestId) return;
     currentFile = file;
     currentSource = { sealed: true, mode: currentSealed.header.mode, binding: currentSealed.header.binding, keyOnChain };
-    selectFile($('file-name').textContent, 'loaded', 'Decrypted on this device');
+    selectFile($('file-name').textContent, 'loaded', 'Unlocked on this device');
     feedback('recover-feedback', '');
     await refreshClaim();
   } catch (error) {
@@ -649,7 +650,7 @@ $('seal-form').addEventListener('submit', async event => {
 function labRow(title, outcome, detail) {
   const item = node('li', '', 'lab-row');
   item.dataset.outcome = outcome;
-  const badge = node('span', outcome === 'pass' ? 'Opened' : outcome === 'blocked' ? 'Rejected' : 'Error', 'status');
+  const badge = node('span', outcome === 'pass' ? 'Unlocked' : outcome === 'blocked' ? 'Blocked' : 'Error', 'status');
   badge.dataset.state = outcome === 'pass' ? 'paid' : outcome === 'blocked' ? 'ready' : 'unavailable';
   const copy = node('div', '', 'lab-copy');
   copy.append(node('strong', title), node('span', detail));
@@ -681,24 +682,24 @@ $('run-lab').addEventListener('click', async event => {
     // A throwaway key stands in for the recipient's registered key, so this demo uses ML-KEM-1024 only.
     const packet = parseSealedPacket(sealRecovery(sample, { mlkemPublicKey: owner.mlkemPublicKey }));
     const opened = openSealedPacket(packet, owner);
-    list.append(labRow('Recipient opens the packet', 'pass',
-      'Decrypted ' + formatAmount(opened.amount) + ' for ' + opened.recipient.slice(0, 12) +
-      '… with ML-KEM-1024 on this device.'));
+    list.append(labRow('The owner unlocks it', 'pass',
+      'Unlocked ' + formatAmount(opened.amount) + ' for ' + opened.recipient.slice(0, 12) +
+      '… on this device (ML-KEM-1024).'));
     const attacks = [
-      ['Open with an attacker’s key', () => openSealedPacket(packet, attacker)],
-      ['Flip one ciphertext byte', () => openSealedPacket(tamperedPacket(packet), owner)],
-      ['Relabel the packet as another withdrawal', () => openSealedPacket(
+      ['A thief tries their own key', () => openSealedPacket(packet, attacker)],
+      ['Someone corrupts the file', () => openSealedPacket(tamperedPacket(packet), owner)],
+      ['Someone relabels it as another withdrawal', () => openSealedPacket(
         { ...packet, header: { ...packet.header, withdrawalIndex: String(BigInt(packet.header.withdrawalIndex) + 1n) } }, owner)],
-      ['Redirect the payout to another address', () => {
+      ['A thief changes who gets paid', () => {
         const forged = { ...opened, recipient: 'qor1k44vs60vpjqn6rlgy62d8e6v79lsln9a9eyucy' };
         if (tools.proofRoot(forged) !== tools.proofRoot(opened)) {
-          throw new RecoveryError('The Merkle proof no longer reaches the batch’s withdrawal root.');
+          throw new RecoveryError('Blocked: the proof no longer matches what QoreChain recorded.');
         }
       }],
-      ['Inflate the amount', () => {
+      ['Someone inflates the amount', () => {
         const forged = { ...opened, amount: String(BigInt(opened.amount) * 1000n) };
         if (tools.proofRoot(forged) !== tools.proofRoot(opened)) {
-          throw new RecoveryError('The Merkle proof no longer reaches the batch’s withdrawal root.');
+          throw new RecoveryError('Blocked: the proof no longer matches what QoreChain recorded.');
         }
       }],
     ];
@@ -709,16 +710,16 @@ $('run-lab').addEventListener('click', async event => {
     try {
       const status = await tools.verifyRecovery(tools.client, rest, opened);
       list.append(status.state === 'paid'
-        ? labRow('Replay the already-paid claim', 'blocked', 'Diana records this payout, so Exit Kit will not submit it again; the chain also enforces one execution.')
-        : labRow('Replay the already-paid claim', 'error', 'Diana reported “' + status.state + '” for the sample.'));
+        ? labRow('Someone tries to claim it twice', 'blocked', 'Already paid on QoreChain, so it can’t be paid again.')
+        : labRow('Someone tries to claim it twice', 'error', 'Diana reported “' + status.state + '” for the sample.'));
     } catch (error) {
-      list.append(labRow('Replay the already-paid claim', 'error', messageFor(error)));
+      list.append(labRow('Someone tries to claim it twice', 'error', messageFor(error)));
     }
     const rows = [...list.querySelectorAll('.lab-row')];
     const attackRows = rows.slice(1);
     const blocked = attackRows.filter(row => row.dataset.outcome === 'blocked').length;
-    $('lab-score').textContent = blocked + ' / ' + attackRows.length + ' attacks blocked' +
-      (rows[0]?.dataset.outcome === 'pass' ? ' · recipient opened ✓' : '');
+    $('lab-score').textContent = blocked + ' of ' + attackRows.length + ' attacks blocked' +
+      (rows[0]?.dataset.outcome === 'pass' ? ' · owner unlocked it ✓' : '');
     $('lab-score').dataset.tone = blocked === attackRows.length ? 'good' : 'error';
     $('lab-score').hidden = false;
     feedback('lab-feedback', 'The throwaway keys existed only in this tab.', 'good');

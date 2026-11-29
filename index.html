@@ -15,9 +15,9 @@
     <header class="top">
       <a class="brand" href="/" aria-label="Exit Kit home"><img class="mark" src="/brand/exit-kit-192.png" width="38" height="38" alt="">Exit Kit</a>
       <nav aria-label="Main navigation">
-        <a href="#recover" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file"></use></svg>Recover</a>
-        <a href="#withdrawals" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#search"></use></svg>Withdrawals</a>
-        <a href="#guide" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#book"></use></svg>Guide</a>
+        <a href="#recover" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file"></use></svg>Claim</a>
+        <a href="#withdrawals" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#search"></use></svg>Tools</a>
+        <a href="#guide" data-nav><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#book"></use></svg>Help</a>
       </nav>
       <div class="top-actions">
       <div class="wallet" id="wallet">
@@ -36,17 +36,17 @@
       <section id="recover" class="route" aria-labelledby="recover-heading">
         <div class="intro recovery-intro">
           <div class="intro-copy">
-            <h1 id="recover-heading" tabindex="-1">Open a sealed exit packet.</h1>
-            <p>Your rollup exit, encrypted to your QoreChain key. Claim it even if the operator is gone.</p>
+            <h1 id="recover-heading" tabindex="-1">Get your money out, even if the app is gone.</h1>
+            <p>Your withdrawal is saved in a locked file that only you can open. Unlock it here, check it, and claim your funds in a few clicks.</p>
             <div class="hero-actions">
-              <button class="button primary hero-button" id="hero-open" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Open a sealed packet</button>
-              <button class="button secondary hero-button" id="hero-sample" type="button">Try a sample</button>
+              <button class="button primary hero-button" id="hero-open" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Open my locked file</button>
+              <button class="button secondary hero-button" id="hero-sample" type="button">See an example</button>
               <a class="hero-guide-link" href="#guide">How it works <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
             </div>
             <a class="proof-card" href="https://explore.qore.network/tx/53FE5467F53408563288ACFF77C58A3791E0CFF52C916201905A220CDFDF8705" target="_blank" rel="noreferrer">
-              <span class="proof-label"><span class="proof-dot" aria-hidden="true"></span>Latest sealed exit on Diana</span>
-              <span class="proof-amount">1 QOR <span>claimed with the operator offline</span></span>
-              <span class="proof-tags"><span>exit-kit-diana · batch 1</span><span>ML-KEM-1024 + X25519</span><span>ML-DSA-87 card</span></span>
+              <span class="proof-label"><span class="proof-dot" aria-hidden="true"></span>Real example on QoreChain testnet</span>
+              <span class="proof-amount">1 QOR <span>claimed while the app was offline</span></span>
+              <span class="proof-tags"><span>Quantum-safe lock</span><span>Only the owner can open</span><span>Verified on-chain</span></span>
             </a>
           </div>
           <div class="brand-art" id="hero-art" aria-hidden="true">
@@ -56,14 +56,19 @@
           </div>
           <button class="hero-motion" id="hero-motion" type="button" aria-label="Pause crystal animation" hidden>Pause</button>
         </div>
+        <ol class="steps" aria-label="How it works">
+          <li><span class="step-number">1</span><div><strong>Open your locked file</strong><span>The <code>.sealed</code> file you saved or were sent.</span></div></li>
+          <li><span class="step-number">2</span><div><strong>Unlock it with your key file</strong><span>It opens on this device. Nothing is uploaded.</span></div></li>
+          <li><span class="step-number">3</span><div><strong>Claim your funds</strong><span>Approve in the QoreX wallet. The money can only go to you.</span></div></li>
+        </ol>
         <div class="workspace recovery-workspace">
           <section id="file-panel" class="panel file-panel" aria-labelledby="file-heading">
-            <div class="panel-header"><h2 class="icon-heading" id="file-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file"></use></svg>Recovery file</h2></div>
+            <div class="panel-header"><h2 class="icon-heading" id="file-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file"></use></svg>Your file</h2></div>
             <div id="dropzone" class="dropzone">
               <span class="upload-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#upload"></use></svg></span>
-              <strong class="drop-label">Drop a sealed packet or recovery file here</strong>
-              <strong class="pick-label">Select a sealed packet or recovery file</strong>
-              <span class="file-constraint" id="file-constraint">.sealed or .json · up to 160 KB</span>
+              <strong class="drop-label">Drop your locked file here</strong>
+              <strong class="pick-label">Choose your locked file</strong>
+              <span class="file-constraint" id="file-constraint">.sealed or .json file</span>
               <button id="choose-file" class="button primary" type="button" aria-describedby="file-constraint file-privacy">Choose file</button>
             </div>
             <input type="file" id="file-input" accept="application/json,.json,.sealed" hidden>
@@ -80,30 +85,30 @@
               </div>
             </div>
             <p class="feedback file-feedback" id="file-feedback" role="alert" hidden></p>
-            <p class="small-note" id="file-privacy"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Packets are decrypted and files are read only on this device. Keys and plaintext are never uploaded.</p>
+            <p class="small-note" id="file-privacy"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Everything happens on this device. Your file and key are never uploaded.</p>
           </section>
           <section class="panel result-panel" aria-labelledby="result-heading">
-            <div class="panel-header"><h2 class="icon-heading" id="result-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#checklist"></use></svg>Withdrawal details</h2></div>
+            <div class="panel-header"><h2 class="icon-heading" id="result-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#checklist"></use></svg>Your withdrawal</h2></div>
             <div class="empty" id="result-empty">
               <div class="receipt-outline" aria-hidden="true"><i></i><i></i><i></i></div>
-              <p><strong id="empty-title">Open a recovery file to begin</strong></p>
-              <p id="empty-copy">You’ll see the amount, recipient, and whether the withdrawal is ready to claim.</p>
+              <p><strong id="empty-title">Open your file to begin</strong></p>
+              <p id="empty-copy">You’ll see how much it is, who it goes to, and whether you can claim it now.</p>
             </div>
             <p id="result-announcement" class="visually-hidden" role="status"></p>
             <div id="result" hidden></div>
             <p class="feedback" id="recover-feedback" role="status" aria-live="polite" hidden></p>
           </section>
           <aside class="recovery-help">
-            <h2>Lost your recovery file?</h2>
-            <a href="#find-withdrawal">Find your withdrawal on Diana <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
+            <h2>Lost your file?</h2>
+            <a href="#find-withdrawal">Find a past withdrawal <svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#arrow-right"></use></svg></a>
           </aside>
         </div>
         <section class="panel padded lab" id="lab" aria-labelledby="lab-heading">
           <div class="lab-intro">
             <h2 class="icon-heading" id="lab-heading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg>Try to break it</h2>
-            <p class="section-description">Seals the real Diana payout from <code>exit-kit-diana</code> batch 1 to a throwaway ML-KEM-1024 key in this tab, then attacks it. Nothing leaves your device except the public payout lookup.</p>
+            <p class="section-description">We lock a real withdrawal with a throwaway key, then try six ways to steal it or fake it. Every attempt should be blocked. Runs in your browser.</p>
           </div>
-          <button class="button primary" id="run-lab" type="button">Run attack checks</button>
+          <button class="button primary" id="run-lab" type="button">Try the attacks</button>
           <p class="lab-score" id="lab-score" role="status" hidden></p>
           <ol class="lab-results" id="lab-results" hidden></ol>
           <p class="feedback" id="lab-feedback" role="status" hidden></p>
@@ -128,7 +133,7 @@
           </section>
           <div class="withdrawal-tools">
           <details class="panel padded tool-panel" id="proof-tools">
-            <summary id="export-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file-code"></use></svg><span>Create a recovery file<span class="tool-preview">Verify the claim details and Merkle proof from your rollup.</span></span></summary>
+            <summary id="export-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#file-code"></use></svg><span>Make a withdrawal file<span class="tool-preview">For advanced users: build a file from your rollup’s claim details.</span></span></summary>
             <p class="section-description">For an unpaid withdrawal, get its claim details and Merkle proof from the rollup that issued it. Exit Kit checks the proof before saving the file.</p>
             <form id="export-form" class="form">
               <div class="form-row">
@@ -146,12 +151,12 @@
             <p id="export-feedback" class="feedback" role="status" hidden></p>
           </details>
           <details class="panel padded tool-panel" id="seal-tools">
-            <summary id="seal-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg><span>Seal a packet<span class="tool-preview">Encrypt a verified recovery file to the recipient’s registered ML-KEM-1024 key.</span></span></summary>
-            <p class="section-description">Exit Kit verifies the file against Diana, reads the recipient’s ML-KEM-1024 and ML-DSA-87 keys, checks how they are bound, and seals on this device. Without a recipient card the packet uses ML-KEM-1024 only; with a card it uses hybrid ML-KEM-1024 + X25519.</p>
+            <summary id="seal-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#shield-lock"></use></svg><span>Lock a file for someone<span class="tool-preview">Turn a withdrawal file into a locked file only its owner can open.</span></span></summary>
+            <p class="section-description">Exit Kit checks the withdrawal on QoreChain, looks up the owner’s public lock, and locks the file on this device. The owner can then keep it anywhere, even in email. <span class="tech-note">Technical: ML-KEM-1024 to the key registered on Diana, bound to the owner’s ML-DSA-87 key; with a recipient card, hybrid ML-KEM-1024 + X25519.</span></p>
             <form id="seal-form" class="form">
               <label>Recovery file<input name="recovery" type="file" accept="application/json,.json" required></label>
-              <label>Recipient card (optional)<input name="card" type="file" accept="application/json,.json"></label>
-              <button class="button primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#download"></use></svg>Verify binding and seal</button>
+              <label>Owner’s recipient card (optional, stronger)<input name="card" type="file" accept="application/json,.json"></label>
+              <button class="button primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#download"></use></svg>Check and lock</button>
             </form>
             <p id="seal-feedback" class="feedback" role="status" hidden></p>
             <div id="seal-result" hidden></div>
@@ -197,6 +202,7 @@
             <nav class="panel guide-nav" aria-labelledby="guide-nav-heading">
               <h2 class="icon-heading" id="guide-nav-heading"><svg class="icon" aria-hidden="true"><use href="/icons/octicons.svg#book"></use></svg>On this page</h2>
               <ul>
+                <li><a data-guide-link href="#guide-words">Words used here</a></li>
                 <li><a data-guide-link href="#guide-save">Save your recovery file</a></li>
                 <li><a data-guide-link href="#guide-sealed">Sealed exit packets</a></li>
                 <li><a data-guide-link href="#guide-verify">Check the withdrawal status</a></li>
@@ -213,6 +219,17 @@
             </section>
           </aside>
           <article class="panel guide-content">
+            <section>
+              <h2 id="guide-words" tabindex="-1">Words used here</h2>
+              <dl class="glossary">
+                <div><dt>Locked file</dt><dd>A <code>.sealed</code> file holding your withdrawal. Only your key file opens it. Technically: a QoreSeal envelope (ML-KEM-1024).</dd></div>
+                <div><dt>Key file</dt><dd>Your private <code>seal-key.secret.json</code>. Keep it like a password; never share it.</dd></div>
+                <div><dt>Withdrawal file</dt><dd>The unlocked details: amount, who it goes to, and the proof that it is real.</dd></div>
+                <div><dt>QoreX</dt><dd>The QoreChain wallet you use to approve the claim.</dd></div>
+                <div><dt>Diana</dt><dd>QoreChain’s test network, where these withdrawals live.</dd></div>
+                <div><dt>Operator</dt><dd>The company or app that runs the rollup. Exit Kit works even when it is offline.</dd></div>
+              </dl>
+            </section>
             <section>
               <h2 id="guide-save" tabindex="-1">Save your recovery file</h2>
               <p>Save a copy while your rollup app is available. The file contains the recipient, amount, Merkle proof, and signed settlement receipt. Keep it somewhere you can reach from another device.</p>

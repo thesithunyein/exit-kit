@@ -23,7 +23,7 @@ test('a sealed packet opens only with the recipient key and returns the same ver
   assert.equal(packet.header.recipient, sample.recipient);
   assert.ok(!JSON.stringify(packet).includes(sample.amount + '"'), 'the amount must not appear outside the envelope');
   assert.deepEqual(openSealedPacket(packet, owner), sample);
-  rejects(() => openSealedPacket(packet, attacker), /not a recipient|did not decrypt/);
+  rejects(() => openSealedPacket(packet, attacker), /doesn’t unlock|won’t unlock/);
 });
 
 test('hybrid packets need the X25519 key and still open with the full seal key', () => {
@@ -35,17 +35,17 @@ test('hybrid packets need the X25519 key and still open with the full seal key',
 
 test('tampered ciphertext and relabeled headers fail closed', () => {
   const packet = parseSealedPacket(sealRecovery(sample, mlkemOnly(owner)));
-  rejects(() => openSealedPacket(tamperedPacket(packet), owner), /did not decrypt|damaged/);
+  rejects(() => openSealedPacket(tamperedPacket(packet), owner), /won’t unlock|damaged/);
   for (const change of [
     { withdrawalIndex: '1' }, { batchIndex: '2' }, { rollupId: 'another-rollup' },
     { recipient: 'qor1k44vs60vpjqn6rlgy62d8e6v79lsln9a9eyucy' },
   ]) {
     const header = { ...packet.header, ...change };
     assert.notDeepEqual(packetAad(header), packetAad(packet.header));
-    rejects(() => openSealedPacket({ ...packet, header }, owner), /did not decrypt/);
+    rejects(() => openSealedPacket({ ...packet, header }, owner), /won’t unlock/);
   }
-  rejects(() => parseSealedPacket(JSON.stringify({ ...packet, header: { ...packet.header, binding: 'recipient-card' } })), /header/);
-  rejects(() => parseSealedPacket(JSON.stringify({ ...packet, header: { ...packet.header, chainId: 'qorechain-vladi' } })), /header/);
+  rejects(() => parseSealedPacket(JSON.stringify({ ...packet, header: { ...packet.header, binding: 'recipient-card' } })), /damaged/);
+  rejects(() => parseSealedPacket(JSON.stringify({ ...packet, header: { ...packet.header, chainId: 'qorechain-vladi' } })), /damaged/);
 });
 
 test('a forged recipient or amount no longer reaches the withdrawal root', () => {
