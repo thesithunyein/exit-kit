@@ -1,7 +1,8 @@
 {
   "name": "exit-kit",
   "version": "1.0.0",
-  "description": "Independent QoreChain Diana withdrawal recovery",
+  "homepage": "https://exitkit.sithunyein.com",
+  "description": "Always get your money out: quantum-safe locked files for QoreChain rollup withdrawals",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
