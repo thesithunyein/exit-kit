@@ -151,6 +151,7 @@ function selectFile(name, state, status) {
   $('file-loaded').hidden = false;
   $('file-loaded').dataset.state = state;
   $('file-name').textContent = name;
+  $('file-name').title = name;
   $('file-state').textContent = status;
 }
 
@@ -249,9 +250,9 @@ function renderFile(status = { state: 'checking' }) {
       actions.append(claim);
       actions.append(controls('Copy command', copyCommand));
     }
-    if (status.state === 'paid') actions.append(controls('Save recovery file', () => download(file)));
+    if (status.state === 'paid') actions.append(controls('Download unlocked copy', () => download(file)));
     if (status.receiptVerified && !currentSource?.sealed) {
-      actions.append(controls('Seal to recipient', () => sealCurrent()));
+      actions.append(controls('Make a locked copy', () => sealCurrent()));
     }
     const refresh = controls('Check again', () => refreshClaim({ moveFocus: true }));
     refresh.id = 'refresh-claim';
@@ -409,19 +410,19 @@ async function sealWith(recovery, cardText) {
 
 function bindingRows({ bound, name }) {
   return detailList([
-    ['Saved', name], ['Recipient', bound.address],
-    ['Encryption', bound.binding === 'recipient-card' ? modeLabels.hybrid : modeLabels.mlkem],
-    ['Key binding', bindingLabels[bound.binding]],
-    ['ML-DSA-87 key', bound.pqKeyType + (bound.possessionProven ? ', possession proven' : '')],
+    ['Saved as', name], ['For', bound.address],
+    ['Protection', bound.binding === 'recipient-card' ? modeLabels.hybrid : modeLabels.mlkem],
+    ['Lock owner', bindingLabels[bound.binding]],
+    ['Owner’s signing key', 'ML-DSA-87 ' + bound.pqKeyType + (bound.possessionProven ? ', ownership proven' : '')],
   ]);
 }
 
 async function sealCurrent() {
   if (!currentFile) return;
-  feedback('recover-feedback', 'Checking the recipient’s keys on Diana.');
+  feedback('recover-feedback', 'Checking the owner’s lock on QoreChain…');
   try {
     const result = await sealWith(currentFile);
-    feedback('recover-feedback', 'Sealed packet saved as ' + result.name + '. Only the recipient’s seal key opens it.', 'good');
+    feedback('recover-feedback', 'Locked copy saved as ' + result.name + '. Only the owner’s key file opens it.', 'good');
   } catch (error) { feedback('recover-feedback', messageFor(error), 'error'); }
 }
 
@@ -635,14 +636,14 @@ $('seal-form').addEventListener('submit', async event => {
   const [card] = form.elements.card.files;
   button.disabled = true;
   $('seal-result').hidden = true;
-  feedback('seal-feedback', 'Verifying the file and the recipient’s keys on Diana.');
+  feedback('seal-feedback', 'Checking the withdrawal and the owner’s lock on QoreChain…');
   try {
     if (!recovery || recovery.size > FILE_LIMIT) throw new RecoveryError('Choose a recovery file that is 64 KB or smaller.');
     if (card && card.size > 16 * 1024) throw new RecoveryError('Choose a recipient card smaller than 16 KB.');
     const result = await sealWith(await recovery.text(), card ? await card.text() : undefined);
     $('seal-result').replaceChildren(bindingRows(result));
     $('seal-result').hidden = false;
-    feedback('seal-feedback', 'Sealed on this device. Send the packet to the recipient or keep it anywhere.', 'good');
+    feedback('seal-feedback', 'Locked on this device. Send the file to its owner or keep it anywhere; only their key file opens it.', 'good');
   } catch (error) { feedback('seal-feedback', messageFor(error), 'error'); }
   finally { button.disabled = false; }
 });
