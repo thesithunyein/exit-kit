@@ -6,4 +6,4 @@ dist/
 !.env.example
 *.recovery.json
 *.secret.json
-sealed/
+/sealed/
