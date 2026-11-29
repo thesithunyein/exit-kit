@@ -2,7 +2,7 @@
 
 ## Supported scope
 
-The maintained version is the code on `main` and the [live Exit Kit instance](https://exit-kit-alpha.vercel.app/). Reports about browser file handling, proof or receipt verification, the Diana read proxy, and the local signing and withdrawal flows are in scope. Exit Kit supports Diana testnet and Qledger v1 withdrawals.
+The maintained version is the code on `main` and the [live Exit Kit instance](https://exitkit.sithunyein.com/). Reports about browser file handling, proof or receipt verification, the Diana read proxy, and the local signing and withdrawal flows are in scope. Exit Kit supports Diana testnet and Qledger v1 withdrawals.
 
 ## Report a vulnerability
 

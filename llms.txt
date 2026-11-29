@@ -9,4 +9,4 @@
 - [AI usage](AI_USAGE.md)
 - [Core sealing code](src/sealed-packet.js)
 - [Tests](test/sealed-packet.test.js)
-- [Live app](https://exit-kit-alpha.vercel.app)
+- [Live app](https://exitkit.sithunyein.com)

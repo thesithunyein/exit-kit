@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://exit-kit-alpha.vercel.app/"><img src="public/brand/exit-kit-192.png" width="96" height="96" alt="Exit Kit logo"></a>
+  <a href="https://exitkit.sithunyein.com/"><img src="public/brand/exit-kit-192.png" width="96" height="96" alt="Exit Kit logo"></a>
 </p>
 
 <h1 align="center">Exit Kit</h1>
@@ -7,19 +7,19 @@
 <p align="center"><strong>Get your money out, even if the app is gone.</strong><br>A quantum-safe locked file only you can open, verified on QoreChain, so you can always claim your rollup withdrawal.</p>
 
 <p align="center">
-  <a href="https://exit-kit-alpha.vercel.app/"><img alt="Live web app" src="https://img.shields.io/badge/Web_app-Live-92d6d3?style=flat-square&amp;logo=vercel&amp;logoColor=white&amp;labelColor=161c20"></a>
-  <a href="https://exit-kit-alpha.vercel.app/#guide"><img alt="Network: Diana testnet" src="https://img.shields.io/badge/Network-Diana_testnet-92d6d3?style=flat-square&amp;labelColor=161c20"></a>
+  <a href="https://exitkit.sithunyein.com/"><img alt="Live web app" src="https://img.shields.io/badge/Web_app-Live-92d6d3?style=flat-square&amp;logo=vercel&amp;logoColor=white&amp;labelColor=161c20"></a>
+  <a href="https://exitkit.sithunyein.com/#guide"><img alt="Network: Diana testnet" src="https://img.shields.io/badge/Network-Diana_testnet-92d6d3?style=flat-square&amp;labelColor=161c20"></a>
   <a href="#quick-start"><img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-92d6d3?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white&amp;labelColor=161c20"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-92d6d3?style=flat-square&amp;labelColor=161c20"></a>
 </p>
 
 <p align="center">
-  <a href="https://exit-kit-alpha.vercel.app/"><img src="docs/exit-kit-hero.webp" width="860" alt="Exit Kit home page: Always get your money out. Buttons to open a locked file, see an example, or watch the attack demo, and a real 1 QOR example claimed while the app was offline."></a>
+  <a href="https://exitkit.sithunyein.com/"><img src="docs/exit-kit-hero.webp" width="860" alt="Exit Kit home page: Always get your money out. Buttons to open a locked file, see an example, or watch the attack demo, and a real 1 QOR example claimed while the app was offline."></a>
 </p>
 
 <p align="center">
-  <a href="https://exit-kit-alpha.vercel.app/#recover">Recover</a> ·
-  <a href="https://exit-kit-alpha.vercel.app/#withdrawals">Find a withdrawal</a> ·
+  <a href="https://exitkit.sithunyein.com/#recover">Recover</a> ·
+  <a href="https://exitkit.sithunyein.com/#withdrawals">Find a withdrawal</a> ·
   <a href="#how-it-works">Architecture</a> ·
   <a href="EVIDENCE.md">Verification</a> ·
   <a href="SECURITY.md">Security</a>
@@ -31,10 +31,10 @@ Exit Kit is entered in the **Encrypted Apps** category (solo entry). **[SUBMISSI
 
 | Requirement | Where it is | Evidence |
 | --- | --- | --- |
-| ML-KEM-1024 encryption | `src/sealed-packet.js` seals the whole recovery file with QoreSeal (ML-KEM-1024, FIPS 203; hybrid ML-KEM-1024 + X25519 with a recipient card) | `test/sealed-packet.test.js`, **Try to break it** in the [web app](https://exit-kit-alpha.vercel.app/#lab) |
+| ML-KEM-1024 encryption | `src/sealed-packet.js` seals the whole recovery file with QoreSeal (ML-KEM-1024, FIPS 203; hybrid ML-KEM-1024 + X25519 with a recipient card) | `test/sealed-packet.test.js`, **Try to break it** in the [web app](https://exitkit.sithunyein.com/#lab) |
 | Registered recipient keys | Keys are read only from Diana's KEM registry (`/qorechain/pqc/v1/kem/{address}`); sealing is refused without one | [Operator KEM registration](https://explore.qore.network/tx/DEA04DE1A5CEBB552166F3918FD26C59094A96A38CF28618CEFA45EB2B64C493) · [Recipient KEM registration](https://explore.qore.network/tx/74F1CF0EA8AB33759EE086967D05B67ABB1461FA600A0324842EEC5BFAF52028) |
 | ML-DSA key binding | Recipient card signed with the account's registered ML-DSA-87 key and naming its ML-KEM key, verified against Diana; without a card, the account must hold an ML-DSA-87 key and the registry entry comes from a hybrid-signed transaction | `resolveBoundRecipient`, card tests, `node scripts/rollup.mjs card` |
-| Client-side encryption and decryption | Sealing (**Withdrawals → Seal a packet**) and opening (**Recover**) run in the browser; the seal key and plaintext are never uploaded | [Web app](https://exit-kit-alpha.vercel.app/) · `seal-recovery` / `open-recovery` CLI |
+| Client-side encryption and decryption | Sealing (**Withdrawals → Seal a packet**) and opening (**Recover**) run in the browser; the seal key and plaintext are never uploaded | [Web app](https://exitkit.sithunyein.com/) · `seal-recovery` / `open-recovery` CLI |
 
 The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup on Diana, verifies ML-DSA-87 settlement receipts, and lets a recipient claim while the operator is offline ([payout](https://explore.qore.network/tx/53FE5467F53408563288ACFF77C58A3791E0CFF52C916201905A220CDFDF8705)).
 
@@ -44,7 +44,7 @@ The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup 
 | `qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262` | Independent recipient and claim submitter; registered ML-KEM key |
 | `exit-kit-diana` | Qledger v1 rollup ID on Diana (`qorechain-diana`) |
 
-**Sealed packet on Diana keys.** The real batch 1 payout is sealed with hybrid ML-KEM-1024 + X25519 to the recipient's registered ML-KEM key, using a recipient card signed by its ML-DSA-87 key and verified against Diana. Open [`evidence/sealed/exit-kit-diana-1-0.sealed`](evidence/sealed/exit-kit-diana-1-0.sealed) in the [web app](https://exit-kit-alpha.vercel.app/#recover) to see its authenticated header; only the recipient's seal key decrypts it. [Recipient card](evidence/sealed/recipient.card.json)
+**Sealed packet on Diana keys.** The real batch 1 payout is sealed with hybrid ML-KEM-1024 + X25519 to the recipient's registered ML-KEM key, using a recipient card signed by its ML-DSA-87 key and verified against Diana. Open [`evidence/sealed/exit-kit-diana-1-0.sealed`](evidence/sealed/exit-kit-diana-1-0.sealed) in the [web app](https://exitkit.sithunyein.com/#recover) to see its authenticated header; only the recipient's seal key decrypts it. [Recipient card](evidence/sealed/recipient.card.json)
 
 ## What is Exit Kit?
 
@@ -76,7 +76,7 @@ Run `EXIT_KIT_SEAL_DIR=sealed node scripts/rollup.mjs watch` and Exit Kit replay
 
 ### Try it in 30 seconds
 
-1. Open [Exit Kit](https://exit-kit-alpha.vercel.app/) and click **See an example**. It loads a real locked withdrawal from Diana.
+1. Open [Exit Kit](https://exitkit.sithunyein.com/) and click **See an example**. It loads a real locked withdrawal from Diana.
 2. Click **No key? Watch a demo**. Exit Kit locks a real withdrawal with a throwaway key and runs six attacks against it. All six are blocked.
 3. Have a key file? Click **Unlock with my key file** to see the amount, the recipient, and the payout on Diana.
 
@@ -84,7 +84,7 @@ Run `EXIT_KIT_SEAL_DIR=sealed node scripts/rollup.mjs watch` and Exit Kit replay
 
 ## Verify a Diana withdrawal
 
-Open the [public recovery file](https://raw.githubusercontent.com/thesithunyein/exit-kit/main/evidence/exit-kit-payout.json) in [Exit Kit](https://exit-kit-alpha.vercel.app/#recover). It shows **Already claimed** and **1 QOR** for batch 1, withdrawal 0 of `exit-kit-diana`. The independent CLI signer submitted the claim after the operator’s batch-submitting session ended.
+Open the [public recovery file](https://raw.githubusercontent.com/thesithunyein/exit-kit/main/evidence/exit-kit-payout.json) in [Exit Kit](https://exitkit.sithunyein.com/#recover). It shows **Already claimed** and **1 QOR** for batch 1, withdrawal 0 of `exit-kit-diana`. The independent CLI signer submitted the claim after the operator’s batch-submitting session ended.
 
 After `npm ci`, verify the same file directly against Diana from the repository root.
 
@@ -100,10 +100,10 @@ A rollup's interface can go offline while a withdrawal is still waiting to be cl
 
 | What you have | Where to start |
 | --- | --- |
-| A locked `.sealed` file and your key file | Open it in [Claim](https://exit-kit-alpha.vercel.app/#recover). |
-| A recovery JSON file | Open it in [Claim](https://exit-kit-alpha.vercel.app/#recover), or lock it for its owner in [Tools](https://exit-kit-alpha.vercel.app/#seal-packet). |
-| The L1 hash of a completed payout | Open the receipt in [Tools](https://exit-kit-alpha.vercel.app/#withdrawals). |
-| Claim details and the Merkle proof for an unpaid withdrawal | Make a withdrawal file in [Tools](https://exit-kit-alpha.vercel.app/#create-recovery-file). |
+| A locked `.sealed` file and your key file | Open it in [Claim](https://exitkit.sithunyein.com/#recover). |
+| A recovery JSON file | Open it in [Claim](https://exitkit.sithunyein.com/#recover), or lock it for its owner in [Tools](https://exitkit.sithunyein.com/#seal-packet). |
+| The L1 hash of a completed payout | Open the receipt in [Tools](https://exitkit.sithunyein.com/#withdrawals). |
+| Claim details and the Merkle proof for an unpaid withdrawal | Make a withdrawal file in [Tools](https://exitkit.sithunyein.com/#create-recovery-file). |
 | A supported file and a local Diana signer | Use the [independent claim CLI](#independent-claim). |
 
 ## How it works

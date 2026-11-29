@@ -2,7 +2,7 @@
 
 **Project:** Exit Kit · **Category:** Encrypted Apps · **Team:** 1 member (Sithu Nyein, GitHub `thesithunyein`, Myanmar, student) · **Special awards:** Best AI-Native Build, Quantum Campus
 
-**Live app:** https://exit-kit-alpha.vercel.app · **Repository:** https://github.com/thesithunyein/exit-kit · **Demo video (≤ 3 min):** _link added on the project page_
+**Live app:** https://exitkit.sithunyein.com · **Repository:** https://github.com/thesithunyein/exit-kit · **Demo video (≤ 3 min):** _link added on the project page_
 
 **One line:** a quantum-safe locked file (ML-KEM-1024) that only the withdrawal's owner can open, verified on QoreChain Diana, so a rollup withdrawal can be claimed even when the rollup's app or operator is offline.
 
@@ -42,7 +42,7 @@ Key transactions: [rollup creation](https://explore.qore.network/tx/E6B2BA463C17
 
 ## Verify in two minutes
 
-1. Open the [live app](https://exit-kit-alpha.vercel.app) and click **Watch the attack demo**: a real withdrawal is locked with ML-KEM-1024 and six attacks are blocked, in the browser, with no key needed.
+1. Open the [live app](https://exitkit.sithunyein.com) and click **Watch the attack demo**: a real withdrawal is locked with ML-KEM-1024 and six attacks are blocked, in the browser, with no key needed.
 2. Click **See an example**: the real locked file shows its owner, protection (ML-KEM-1024 + X25519) and lock owner (ML-DSA-87 card).
 3. `npm ci && npm test` runs 13 tests, including wrong key, tampered ciphertext, relabeled header, forged recipient and amount, and card binding.
 4. `node scripts/claim.mjs evidence/exit-kit-payout.json` re-checks the payout against Diana without a signer.
