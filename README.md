@@ -66,6 +66,10 @@ The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup 
 - The payout can only go to the address in the proof, and Diana pays each withdrawal once.
 - Everything runs on your device. The file, the key, and the unlocked details are never uploaded.
 
+### For rollup operators: the watchtower
+
+Run `EXIT_KIT_SEAL_DIR=sealed node scripts/rollup.mjs watch` and Exit Kit replays every batch of your rollup, checks each signed settlement receipt against Diana, and writes a locked file for every withdrawal, sealed to its owner's registered key. No signer is needed. Owners without a registered key are listed as skipped, never sealed to a guessed key. On 29 November 2026 it replayed `exit-kit-diana` and sealed batch 1, withdrawal 0 to `qor1cply…k262` with the owner's ML-DSA-87 recipient card. [Watchtower report](evidence/exit-kit-watch-sealed.json)
+
 ### Try it in 30 seconds
 
 1. Open [Exit Kit](https://exit-kit-alpha.vercel.app/) and click **See an example**. It loads a real locked withdrawal from Diana.

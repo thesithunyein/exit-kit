@@ -17,6 +17,7 @@ node scripts/check-diana.mjs
 
 - On 29 November 2026 the recipient `qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262` derived its QoreSeal key from its Diana signer and signed a recipient card with its ML-DSA-87 key. The CLI verified the card against the ML-DSA-87 and ML-KEM-1024 keys Diana has registered for the account before saving it. [Recipient card](evidence/sealed/recipient.card.json) · [Recipient KEM registration](https://explore.qore.network/tx/74F1CF0EA8AB33759EE086967D05B67ABB1461FA600A0324842EEC5BFAF52028)
 - `seal-recovery` verified the public recovery file against Diana (state: paid), resolved the recipient through the card (`binding: recipient-card`), and sealed it with hybrid ML-KEM-1024 + X25519. [Sealed packet](evidence/sealed/exit-kit-diana-1-0.sealed)
+- The signerless watchtower (`EXIT_KIT_SEAL_DIR=sealed EXIT_KIT_CARDS_DIR=evidence/sealed node scripts/rollup.mjs watch`) replayed both `exit-kit-diana` batches, verified their signed receipts, and sealed batch 1, withdrawal 0 to the recipient with `binding: recipient-card`. [Watchtower report](evidence/exit-kit-watch-sealed.json)
 - `open-recovery` opened the packet with the recipient's seal key, confirmed the key matches the ML-KEM-1024 key registered on Diana, and returned withdrawal 0 of batch 1. The seal key stays outside the repository.
 
 ```sh

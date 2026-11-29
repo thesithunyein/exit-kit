@@ -774,6 +774,10 @@ $('connect-wallet').addEventListener('click', async event => {
 });
 
 $('hero-open').addEventListener('click', () => $('file-input').click());
+$('hero-demo').addEventListener('click', () => {
+  location.hash = 'lab';
+  $('run-lab').click();
+});
 $('hero-sample').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;
