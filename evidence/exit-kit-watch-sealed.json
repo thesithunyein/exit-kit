@@ -1,0 +1,34 @@
+{
+  "rollupId": "exit-kit-diana",
+  "batches": [
+    {
+      "batch": 0,
+      "status": "finalized",
+      "signedReceipt": true,
+      "anchorHeight": 10892665,
+      "stateRoot": "eaa60c043f5af27039a015aa31bb401cf2a579605abae8aeee82e6fb91902350",
+      "withdrawalsRoot": null
+    },
+    {
+      "batch": 1,
+      "status": "finalized",
+      "signedReceipt": true,
+      "anchorHeight": 10892745,
+      "stateRoot": "a2bb7f20f22d0bd7331f869c6834e057f20b4dbe8bc100a0651bc94caa5f05c5",
+      "withdrawalsRoot": "510379caf9ba4b0d6041fb637005fedfa769cc48ad329fc088359323cde32c25"
+    }
+  ],
+  "inboxHead": 2,
+  "consumedThrough": 2,
+  "packets": [
+    {
+      "batch": 1,
+      "withdrawal": "0",
+      "recipient": "qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262",
+      "file": "exit-kit-diana-1-0.sealed",
+      "binding": "recipient-card",
+      "status": "sealed"
+    }
+  ],
+  "checkedAt": "2026-11-29T12:41:10.900Z"
+}
