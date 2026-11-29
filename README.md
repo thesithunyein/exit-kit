@@ -4,7 +4,7 @@
 
 <h1 align="center">Exit Kit</h1>
 
-<p align="center"><strong>Recover a QoreChain rollup withdrawal from a file you keep.</strong></p>
+<p align="center"><strong>Sealed exit packets: your QoreChain rollup withdrawal, encrypted to your account with ML-KEM-1024 and claimable even when the operator is gone.</strong></p>
 
 <p align="center">
   <a href="https://exit-kit-alpha.vercel.app/"><img alt="Live web app" src="https://img.shields.io/badge/Web_app-Live-92d6d3?style=flat-square&amp;logo=vercel&amp;logoColor=white&amp;labelColor=161c20"></a>
@@ -21,9 +21,30 @@
   <a href="SECURITY.md">Security</a>
 </p>
 
+## QoreChain Developer Fest · Encrypted Apps
+
+Exit Kit is entered in the **Encrypted Apps** category. Each required element maps to code and Diana evidence:
+
+| Requirement | Where it is | Evidence |
+| --- | --- | --- |
+| ML-KEM-1024 encryption | `src/sealed-packet.js` seals the whole recovery file with QoreSeal (ML-KEM-1024, FIPS 203; hybrid ML-KEM-1024 + X25519 with a recipient card) | `test/sealed-packet.test.js`, **Try to break it** in the [web app](https://exit-kit-alpha.vercel.app/#lab) |
+| Registered recipient keys | Keys are read only from Diana's KEM registry (`/qorechain/pqc/v1/kem/{address}`); sealing is refused without one | [Operator KEM registration](https://explore.qore.network/tx/DEA04DE1A5CEBB552166F3918FD26C59094A96A38CF28618CEFA45EB2B64C493) · [Recipient KEM registration](https://explore.qore.network/tx/74F1CF0EA8AB33759EE086967D05B67ABB1461FA600A0324842EEC5BFAF52028) |
+| ML-DSA key binding | Recipient card signed with the account's registered ML-DSA-87 key and naming its ML-KEM key, verified against Diana; without a card, the account must hold an ML-DSA-87 key and the registry entry comes from a hybrid-signed transaction | `resolveBoundRecipient`, card tests, `node scripts/rollup.mjs card` |
+| Client-side encryption and decryption | Sealing (**Withdrawals → Seal a packet**) and opening (**Recover**) run in the browser; the seal key and plaintext are never uploaded | [Web app](https://exit-kit-alpha.vercel.app/) · `seal-recovery` / `open-recovery` CLI |
+
+The packet protects a real rollup flow: Exit Kit runs its own Qledger v1 rollup on Diana, verifies ML-DSA-87 settlement receipts, and lets a recipient claim while the operator is offline ([payout](https://explore.qore.network/tx/53FE5467F53408563288ACFF77C58A3791E0CFF52C916201905A220CDFDF8705)).
+
+| Testnet address | Role |
+| --- | --- |
+| `qor12tx7qgvat5ejy7fyzkr0979rh43lxgrn7m66ul` | Operator, creator of rollup `exit-kit-diana` |
+| `qor1cply049ldnppjzam2sp59wr0vhph9w8s3qk262` | Independent recipient and claim submitter; registered ML-KEM key |
+| `exit-kit-diana` | Qledger v1 rollup ID on Diana (`qorechain-diana`) |
+
+<!-- After running the sealed-packet demo, add a row: sealed packet + recipient card in evidence/sealed/ -->
+
 ## What is Exit Kit?
 
-Exit Kit is an independent recovery tool for Qledger v1 withdrawals on QoreChain's Diana testnet. Open a recovery file to verify the amount, original recipient, and payout status. If the withdrawal is ready, submit the claim with QoreX or use the command-line signer against Diana directly.
+Exit Kit is an independent recovery tool for Qledger v1 withdrawals on QoreChain's Diana testnet. Recovery files can be sealed to the recipient's registered ML-KEM-1024 key, so they can be stored anywhere. Open a sealed packet or recovery file to verify the amount, original recipient, and payout status. If the withdrawal is ready, submit the claim with QoreX or use the command-line signer against Diana directly.
 
 ## Verify a Diana withdrawal
 
